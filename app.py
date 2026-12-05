@@ -1861,6 +1861,7 @@ def dashboard():
         selectinload(Post.comments).joinedload(Comment.author),
         selectinload(Post.likes),
         selectinload(Post.reposts),
+        selectinload(Post.bookmarks),
         selectinload(Post.poll)
             .selectinload(Poll.options)
             .selectinload(PollOption.votes),
@@ -1868,6 +1869,69 @@ def dashboard():
     posts = db.session.scalars(
         post_query.order_by(Post.created_at.desc()).limit(100)
     ).all()
+
+    # Lightweight per-user feed ranking. This uses existing relationships only;
+    # it adds no tables, migrations, external services, or API-key requirements.
+    feed_mode = request.args.get("feed", "for-you").strip().lower()
+    if feed_mode not in {"for-you", "latest"}:
+        feed_mode = "for-you"
+
+    if feed_mode == "for-you" and posts:
+        followed_author_ids = set(db.session.scalars(
+            select(Follow.followed_id).where(Follow.follower_id == current_user.id)
+        ).all())
+
+        # Authors whose posts this student has already chosen to engage with.
+        engaged_author_ids = set()
+        engagement_queries = (
+            select(Post.user_id).join(PostLike, PostLike.post_id == Post.id)
+                .where(PostLike.user_id == current_user.id),
+            select(Post.user_id).join(Comment, Comment.post_id == Post.id)
+                .where(Comment.user_id == current_user.id),
+            select(Post.user_id).join(Repost, Repost.post_id == Post.id)
+                .where(Repost.user_id == current_user.id),
+            select(Post.user_id).join(Bookmark, Bookmark.post_id == Post.id)
+                .where(Bookmark.user_id == current_user.id),
+        )
+        for engagement_query in engagement_queries:
+            engaged_author_ids.update(db.session.scalars(engagement_query).all())
+
+        ranking_now = utcnow()
+        freshness_window_seconds = 7 * 24 * 60 * 60
+
+        def personalized_post_score(post):
+            author = post.author
+            score = 0.0
+
+            if post.user_id in followed_author_ids:
+                score += 30.0
+            if (author.department or "").strip().casefold() == (current_user.department or "").strip().casefold():
+                score += 22.0
+            if (author.level or "").strip() == (current_user.level or "").strip():
+                score += 10.0
+            if post.user_id in engaged_author_ids:
+                score += 12.0
+
+            # Existing eagerly-loaded relationships provide engagement counts.
+            engagement = (
+                len(post.likes) * 0.5
+                + len(post.comments) * 1.2
+                + len(post.reposts) * 1.5
+                + len(post.bookmarks) * 0.8
+            )
+            score += min(10.0, engagement)
+
+            age_seconds = max(0.0, (ranking_now - post.created_at).total_seconds())
+            freshness = max(0.0, 1.0 - age_seconds / freshness_window_seconds)
+            score += freshness * 16.0
+            return score
+
+        posts.sort(
+            key=lambda post: (personalized_post_score(post), post.created_at, post.id),
+            reverse=True,
+        )
+    else:
+        posts.sort(key=lambda post: (post.created_at, post.id), reverse=True)
 
     liked_post_ids = set(
         db.session.scalars(
@@ -1948,6 +2012,7 @@ def dashboard():
         "dashboard.html",
         student=current_user,
         posts=posts,
+        feed_mode=feed_mode,
         story_groups=story_groups,
         story_json=story_json,
         liked_post_ids=liked_post_ids,
