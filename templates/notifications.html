@@ -63,6 +63,13 @@
         </form>
         {% endif %}
       </div>
+      <div class="smart-notification-preferences" aria-label="Smart notification preferences">
+        <div class="smart-preference-copy"><strong>Smart alerts</strong><span>Control pop-ups and browser alerts on this device.</span></div>
+        <div class="smart-preference-actions">
+          <button class="smart-pref-btn" id="toggleQuietMode" type="button" aria-pressed="false">Pause pop-ups</button>
+          <button class="smart-pref-btn smart-pref-primary" id="enableBrowserNotifications" type="button">Enable desktop alerts</button>
+        </div>
+      </div>
       <div class="notification-tools" aria-label="Notification filters">
         <div class="filter-rail" role="group" aria-label="Filter notifications">
           <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">All <span>{{ notifications|length }}</span></button>
@@ -134,5 +141,6 @@
 })();
 </script>
 
+{% include '_smart_notifications.html' %}
 </body>
 </html>
