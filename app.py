@@ -27,7 +27,8 @@ import cloudinary.uploader
 import cloudinary.utils
 import cloudinary.api
 from flask_wtf.csrf import CSRFError, CSRFProtect
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, func
+from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -1295,7 +1296,10 @@ def academics():
         statement = statement.where(AcademicMaterial.department == department_filter)
     if level_filter:
         statement = statement.where(AcademicMaterial.level == level_filter)
-    materials = db.session.scalars(statement.order_by(AcademicMaterial.created_at.desc()).limit(200)).all()
+    materials = db.session.scalars(
+        statement.options(joinedload(AcademicMaterial.uploader))
+        .order_by(AcademicMaterial.created_at.desc()).limit(200)
+    ).all()
     departments = db.session.scalars(select(User.department).distinct().order_by(User.department)).all()
     return render_template("academics.html", materials=materials, query=query,
                            department_filter=department_filter, level_filter=level_filter,
@@ -1398,7 +1402,10 @@ def market_place():
             User.username.ilike(f"%{escaped}%", escape="\\"),
             User.full_name.ilike(f"%{escaped}%", escape="\\"),
         ))
-    listings = db.session.scalars(statement.order_by(MarketListing.created_at.desc()).limit(200)).all()
+    listings = db.session.scalars(
+        statement.options(joinedload(MarketListing.seller))
+        .order_by(MarketListing.created_at.desc()).limit(200)
+    ).all()
     return render_template(
         "marketplace.html", student=current_user, listings=listings, query=query,
         kind=kind, category_filter=category_filter, status_filter=status_filter,
@@ -1847,6 +1854,17 @@ def dashboard():
     post_query = select(Post)
     if hidden_user_ids:
         post_query = post_query.where(Post.user_id.not_in(hidden_user_ids))
+    # Batch-load the relationships rendered by the feed. Without these options,
+    # Jinja can issue one query per post/comment/poll while building the page.
+    post_query = post_query.options(
+        joinedload(Post.author),
+        selectinload(Post.comments).joinedload(Comment.author),
+        selectinload(Post.likes),
+        selectinload(Post.reposts),
+        selectinload(Post.poll)
+            .selectinload(Poll.options)
+            .selectinload(PollOption.votes),
+    )
     posts = db.session.scalars(
         post_query.order_by(Post.created_at.desc()).limit(100)
     ).all()
@@ -1874,7 +1892,8 @@ def dashboard():
 
     now_utc = utcnow()
     active_stories = db.session.scalars(
-        select(Story).where(Story.expires_at > now_utc)
+        select(Story).options(joinedload(Story.author))
+        .where(Story.expires_at > now_utc)
         .order_by(Story.created_at.desc()).limit(150)
     ).all()
     stories_by_user = {}
@@ -2732,11 +2751,34 @@ def inject_unread_message_count():
     if not current_user.is_authenticated:
         return {"unread_message_count": 0, "unread_notification_count": 0}
     try:
-        unread_notifications = db.session.scalar(select(db.func.count(Notification.id)).where(
-            Notification.recipient_id == current_user.id, Notification.is_read.is_(False)
-        )) or 0
-        return {"unread_message_count": count_unread_messages(current_user.id),
-                "unread_notification_count": unread_notifications}
+        # One database round-trip for both navigation badges instead of two
+        # sequential COUNT queries on every authenticated page render.
+        unread_messages_query = (
+            select(func.count(Message.id))
+            .join(ConversationMember, ConversationMember.conversation_id == Message.conversation_id)
+            .where(
+                ConversationMember.user_id == current_user.id,
+                Message.sender_id != current_user.id,
+                or_(
+                    ConversationMember.last_read_at.is_(None),
+                    Message.created_at > ConversationMember.last_read_at,
+                ),
+            )
+            .scalar_subquery()
+        )
+        unread_notifications_query = (
+            select(func.count(Notification.id))
+            .where(
+                Notification.recipient_id == current_user.id,
+                Notification.is_read.is_(False),
+            )
+            .scalar_subquery()
+        )
+        unread_messages, unread_notifications = db.session.execute(
+            select(unread_messages_query, unread_notifications_query)
+        ).one()
+        return {"unread_message_count": unread_messages or 0,
+                "unread_notification_count": unread_notifications or 0}
     except Exception:
         # Do not break unrelated pages if a database migration is incomplete.
         app.logger.exception("Could not calculate unread message count")
@@ -2745,23 +2787,75 @@ def inject_unread_message_count():
 @app.route("/messages")
 @login_required
 def messages_inbox():
+    # Load memberships and participant records in batches. The previous template
+    # accessed conversation.messages[-1], which loaded every message in every
+    # conversation just to display one preview per row.
     memberships = db.session.scalars(
-        select(ConversationMember).where(ConversationMember.user_id == current_user.id)
-    ).all()
-    conversations = [membership.conversation for membership in memberships]
-    conversations.sort(key=lambda c: c.messages[-1].created_at if c.messages else c.created_at, reverse=True)
-    unread_by_conversation = {}
-    for membership in memberships:
-        query = select(db.func.count(Message.id)).where(
-            Message.conversation_id == membership.conversation_id,
-            Message.sender_id != current_user.id,
+        select(ConversationMember)
+        .where(ConversationMember.user_id == current_user.id)
+        .options(
+            joinedload(ConversationMember.conversation)
+                .selectinload(Conversation.members)
+                .joinedload(ConversationMember.user)
         )
-        if membership.last_read_at is not None:
-            query = query.where(Message.created_at > membership.last_read_at)
-        unread_by_conversation[membership.conversation_id] = db.session.scalar(query) or 0
-    return render_template("messages.html", student=current_user, conversations=conversations,
-                           memberships={m.conversation_id: m for m in memberships},
-                           unread_by_conversation=unread_by_conversation, users=[])
+    ).all()
+
+    conversation_ids = [m.conversation_id for m in memberships]
+    latest_message_by_conversation = {}
+    unread_by_conversation = {}
+    if conversation_ids:
+        latest_ids = (
+            select(
+                Message.conversation_id,
+                func.max(Message.id).label("latest_message_id"),
+            )
+            .where(Message.conversation_id.in_(conversation_ids))
+            .group_by(Message.conversation_id)
+            .subquery()
+        )
+        latest_messages = db.session.scalars(
+            select(Message)
+            .join(latest_ids, Message.id == latest_ids.c.latest_message_id)
+            .options(joinedload(Message.sender))
+        ).all()
+        latest_message_by_conversation = {
+            message.conversation_id: message for message in latest_messages
+        }
+
+        unread_rows = db.session.execute(
+            select(ConversationMember.conversation_id, func.count(Message.id))
+            .outerjoin(
+                Message,
+                (Message.conversation_id == ConversationMember.conversation_id)
+                & (Message.sender_id != current_user.id)
+                & (
+                    ConversationMember.last_read_at.is_(None)
+                    | (Message.created_at > ConversationMember.last_read_at)
+                ),
+            )
+            .where(
+                ConversationMember.user_id == current_user.id,
+                ConversationMember.conversation_id.in_(conversation_ids),
+            )
+            .group_by(ConversationMember.conversation_id)
+        ).all()
+        unread_by_conversation = {conversation_id: count for conversation_id, count in unread_rows}
+
+    conversations = [m.conversation for m in memberships]
+    conversations.sort(
+        key=lambda conversation: (
+            latest_message_by_conversation[conversation.id].created_at
+            if conversation.id in latest_message_by_conversation
+            else conversation.created_at
+        ),
+        reverse=True,
+    )
+    return render_template(
+        "messages.html", student=current_user, conversations=conversations,
+        memberships={m.conversation_id: m for m in memberships},
+        latest_message_by_conversation=latest_message_by_conversation,
+        unread_by_conversation=unread_by_conversation, users=[],
+    )
 
 
 @app.route("/messages", methods=["POST"])
