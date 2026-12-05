@@ -2740,16 +2740,26 @@ def leave_community(community_id):
 def poll_notifications():
     """Return only notifications created after the browser's last seen cursor."""
     after_id = max(0, request.args.get("after_id", 0, type=int) or 0)
-    rows = db.session.scalars(
-        select(Notification)
-        .options(joinedload(Notification.actor))
-        .where(
-            Notification.recipient_id == current_user.id,
-            Notification.id > after_id,
-        )
-        .order_by(Notification.id.asc())
-        .limit(30)
-    ).all()
+    bootstrap = request.args.get("bootstrap") == "1"
+    if bootstrap:
+        # Establish a baseline on first page load; don't toast old notifications.
+        after_id = db.session.scalar(
+            select(func.coalesce(func.max(Notification.id), 0)).where(
+                Notification.recipient_id == current_user.id
+            )
+        ) or 0
+        rows = []
+    else:
+        rows = db.session.scalars(
+            select(Notification)
+            .options(joinedload(Notification.actor))
+            .where(
+                Notification.recipient_id == current_user.id,
+                Notification.id > after_id,
+            )
+            .order_by(Notification.id.asc())
+            .limit(30)
+        ).all()
 
     items = []
     for item in rows:
@@ -2776,14 +2786,12 @@ def poll_notifications():
             "created_at": item.created_at.isoformat() if item.created_at else "",
         })
 
-    unread_count = 0
-    if rows:
-        unread_count = db.session.scalar(
-            select(func.count(Notification.id)).where(
-                Notification.recipient_id == current_user.id,
-                Notification.is_read.is_(False),
-            )
-        ) or 0
+    unread_count = db.session.scalar(
+        select(func.count(Notification.id)).where(
+            Notification.recipient_id == current_user.id,
+            Notification.is_read.is_(False),
+        )
+    ) or 0
     response = jsonify(
         notifications=items,
         unread_count=unread_count,
