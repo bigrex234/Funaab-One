@@ -677,6 +677,23 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .post.rv { opacity: 1; transform: none; filter: none; }
 }
+/* Small-screen stability: avoid clipped feed content and respect device safe areas. */
+@media (max-width: 760px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  .layout, .main, .content, .feed, .post, .glass-panel { min-width: 0; }
+  .content { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .topbar { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+  .dock { max-width: calc(100vw - 20px); padding: 6px; gap: 1px; }
+  .dock a { min-width: 42px; min-height: 42px; }
+  .post-content, .post-text, .comment-content { overflow-wrap: anywhere; }
+  .post-media, .composer-preview-stage img, .composer-preview-stage video { max-width: 100%; height: auto; }
+  .post-buttons { flex-wrap: wrap; }
+}
+@media (max-width: 380px) {
+  .dock a { min-width: 37px; padding-inline: 5px; }
+  .dock .nav-label { font-size: 9px; }
+  .stories-rail { gap: 10px; }
+}
     </style>
 </head>
 
