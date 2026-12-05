@@ -961,8 +961,12 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                 </div>
 
                 <div class="feed-title">
-                    <h2>Latest from campus</h2>
-                    <span class="feed-label">Community updates</span>
+                    <h2>{{ 'For You' if feed_mode == 'for-you' else 'Latest from campus' }}</h2>
+                    <span class="feed-label">{{ 'Picked for your campus interests' if feed_mode == 'for-you' else 'Community updates · newest first' }}</span>
+                </div>
+                <div class="composer-mode-row" role="group" aria-label="Choose feed order" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;">
+                    <a class="btn {{ 'btn-primary' if feed_mode == 'for-you' else '' }}" href="{{ url_for('dashboard', feed='for-you') }}" {% if feed_mode == 'for-you' %}aria-current="page"{% endif %}>For You</a>
+                    <a class="btn {{ 'btn-primary' if feed_mode == 'latest' else '' }}" href="{{ url_for('dashboard', feed='latest') }}" {% if feed_mode == 'latest' %}aria-current="page"{% endif %}>Latest</a>
                 </div>
 
                 <div class="feed-live-banner" id="feedLiveBanner" role="status" aria-live="polite" hidden>
