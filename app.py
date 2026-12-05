@@ -2735,6 +2735,65 @@ def leave_community(community_id):
 # NOTIFICATION CENTER
 # ==================================================
 
+@app.route("/api/notifications/poll")
+@login_required
+def poll_notifications():
+    """Return only notifications created after the browser's last seen cursor."""
+    after_id = max(0, request.args.get("after_id", 0, type=int) or 0)
+    rows = db.session.scalars(
+        select(Notification)
+        .options(joinedload(Notification.actor))
+        .where(
+            Notification.recipient_id == current_user.id,
+            Notification.id > after_id,
+        )
+        .order_by(Notification.id.asc())
+        .limit(30)
+    ).all()
+
+    items = []
+    for item in rows:
+        actor = item.actor
+        actor_name = actor.full_name if actor else "A student"
+        kind = item.kind or "activity"
+        activity = {
+            "follow": "started following you",
+            "like": "liked your post",
+            "comment": "commented on your post",
+            "reply": "replied to your discussion",
+            "message": "sent you a message",
+        }.get(kind, "interacted with you")
+        items.append({
+            "id": item.id,
+            "kind": kind,
+            "target_type": item.target_type,
+            "target_id": item.target_id,
+            "conversation_id": item.conversation_id,
+            "actor_name": actor_name,
+            "actor_username": actor.username if actor else "",
+            "actor_avatar": actor.profile_picture if actor else "",
+            "activity": activity,
+            "created_at": item.created_at.isoformat() if item.created_at else "",
+        })
+
+    unread_count = 0
+    if rows:
+        unread_count = db.session.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.recipient_id == current_user.id,
+                Notification.is_read.is_(False),
+            )
+        ) or 0
+    response = jsonify(
+        notifications=items,
+        unread_count=unread_count,
+        next_cursor=rows[-1].id if rows else after_id,
+        has_more=len(rows) == 30,
+    )
+    response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+
 @app.route("/notifications")
 @login_required
 def notifications_center():
@@ -2814,7 +2873,7 @@ def count_unread_messages(user_id):
 def inject_unread_message_count():
     """Make the unread count available to dashboard/navigation templates."""
     if not current_user.is_authenticated:
-        return {"unread_message_count": 0, "unread_notification_count": 0}
+        return {"unread_message_count": 0, "unread_notification_count": 0, "latest_notification_id": 0}
     try:
         # One database round-trip for both navigation badges instead of two
         # sequential COUNT queries on every authenticated page render.
@@ -2839,15 +2898,21 @@ def inject_unread_message_count():
             )
             .scalar_subquery()
         )
-        unread_messages, unread_notifications = db.session.execute(
-            select(unread_messages_query, unread_notifications_query)
+        latest_notification_id_query = (
+            select(func.coalesce(func.max(Notification.id), 0))
+            .where(Notification.recipient_id == current_user.id)
+            .scalar_subquery()
+        )
+        unread_messages, unread_notifications, latest_notification_id = db.session.execute(
+            select(unread_messages_query, unread_notifications_query, latest_notification_id_query)
         ).one()
         return {"unread_message_count": unread_messages or 0,
-                "unread_notification_count": unread_notifications or 0}
+                "unread_notification_count": unread_notifications or 0,
+                "latest_notification_id": latest_notification_id or 0}
     except Exception:
         # Do not break unrelated pages if a database migration is incomplete.
         app.logger.exception("Could not calculate unread message count")
-        return {"unread_message_count": 0, "unread_notification_count": 0}
+        return {"unread_message_count": 0, "unread_notification_count": 0, "latest_notification_id": 0}
 
 @app.route("/messages")
 @login_required
