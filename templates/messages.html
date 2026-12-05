@@ -3,276 +3,469 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Messages · FUNAAB ONE</title>
 <style>
 :root{
-  --bg:#06100c;--panel:#0d1b16;--panel2:#12241d;--panel3:#173027;
-  --line:#22403a;--line-soft:#1a332b;
-  --text:#e9f4ee;--muted:#93ada0;
-  --green:#2bc083;--green-soft:rgba(43,192,131,.14);--green-glow:rgba(43,192,131,.35);
-  --danger:#ff9b9b;--radius:18px;
+  --bg:#000;
+  --bg-elev:#0b0f0d;
+  --card:rgba(28,34,31,.72);
+  --card-solid:#151a18;
+  --fill:rgba(120,150,135,.16);
+  --fill-2:rgba(120,150,135,.24);
+  --sep:rgba(255,255,255,.08);
+  --text:#f5f7f6;
+  --text-2:rgba(235,245,240,.62);
+  --text-3:rgba(235,245,240,.38);
+  --accent:#30d98b;
+  --accent-ink:#03180f;
+  --accent-soft:rgba(48,217,139,.16);
+  --danger:#ff6b6b;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
+@media(prefers-color-scheme:light){
+  :root{
+    --bg:#f2f4f3;--bg-elev:#fff;
+    --card:rgba(255,255,255,.78);--card-solid:#fff;
+    --fill:rgba(60,90,75,.09);--fill-2:rgba(60,90,75,.15);
+    --sep:rgba(0,0,0,.08);
+    --text:#0b130f;--text-2:rgba(11,19,15,.62);--text-3:rgba(11,19,15,.38);
+    --accent:#14a566;--accent-ink:#fff;--accent-soft:rgba(20,165,102,.13);
+  }
+  meta[name=theme-color]{content:#f2f4f3}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
 body{
-  margin:0;color:var(--text);
-  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  margin:0;min-height:100vh;color:var(--text);background:var(--bg);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;letter-spacing:-.011em;
+}
+body.locked{overflow:hidden}
+/* ambient glow */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
-    radial-gradient(900px 500px at 85% -10%,rgba(43,192,131,.12),transparent 60%),
-    radial-gradient(700px 400px at -10% 10%,rgba(30,120,90,.10),transparent 60%),
-    var(--bg);
-  min-height:100vh;
-  -webkit-font-smoothing:antialiased;
+    radial-gradient(600px 420px at 100% -5%,rgba(48,217,139,.16),transparent 65%),
+    radial-gradient(520px 380px at -10% 25%,rgba(40,140,255,.08),transparent 65%);
 }
 a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;letter-spacing:inherit}
 
-.wrap{max-width:1080px;margin:auto;padding:0 18px 40px}
-
-/* Header */
-.top{
-  position:sticky;top:0;z-index:20;
-  display:flex;justify-content:space-between;align-items:center;gap:12px;
-  padding:16px 0;margin-bottom:18px;
-  background:linear-gradient(var(--bg) 70%,transparent);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+/* ---------- Nav ---------- */
+.nav{
+  position:sticky;top:0;z-index:30;
+  padding:calc(var(--sat) + 8px) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));
+  background:transparent;
+  transition:background .3s,backdrop-filter .3s,box-shadow .3s;
 }
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
-.brand .back{
-  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;
-  background:var(--panel2);border:1px solid var(--line);transition:.2s;
+.nav.scrolled{
+  background:var(--card);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 .5px 0 var(--sep);
 }
-.brand:hover .back{border-color:var(--green);transform:translateX(-2px)}
-
-/* Buttons */
-.btn,button{
-  background:var(--green);color:#042016;border:0;border-radius:12px;
-  padding:11px 16px;font:inherit;font-weight:750;cursor:pointer;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  transition:transform .15s,box-shadow .2s,background .2s;
+.nav-in{max-width:720px;margin:auto;height:44px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.back{display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:500;justify-self:start;padding:8px 8px 8px 0;transition:opacity .2s}
+.back:active{opacity:.4}
+.back svg{width:12px;height:20px;margin-right:2px}
+.nav-title{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:.25s var(--ease)}
+.nav.scrolled .nav-title{opacity:1;transform:none}
+.nav-actions{justify-self:end;display:flex;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:var(--fill);color:var(--accent);transition:transform .2s var(--ease),background .2s;
 }
-.btn:hover,button:hover{transform:translateY(-1px);box-shadow:0 8px 22px var(--green-glow)}
-.btn:active,button:active{transform:translateY(0)}
-.btn.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
-.btn.secondary:hover{border-color:var(--green);box-shadow:none}
-.btn.block{width:100%}
+.icon-btn:hover{background:var(--fill-2)}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn svg{width:19px;height:19px}
 
-/* Layout */
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:20px;align-items:start}
-.panel{
-  background:linear-gradient(180deg,var(--panel),#0a1713);
-  border:1px solid var(--line);border-radius:var(--radius);
-  padding:20px;min-width:0;
-  box-shadow:0 20px 50px rgba(0,0,0,.25);
+/* ---------- Layout ---------- */
+.wrap{max-width:720px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) calc(var(--sab) + 110px) max(16px,env(safe-area-inset-left))}
+.large-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 4px 14px}
+.large-title h1{margin:0;font-size:clamp(32px,8vw,40px);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.total-pill{
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:6px;
+  padding:5px 11px;border-radius:99px;background:var(--accent-soft);color:var(--accent);
+  font-size:13px;font-weight:650;white-space:nowrap;
 }
-.side{position:sticky;top:84px;display:grid;gap:16px}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.panel h2{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
-.panel h3{margin:0 0 4px;font-size:16px}
-.muted{color:var(--muted)}
+.total-pill i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
 
-/* Flash */
-.flash{padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-bottom:12px}
-.flash.error{color:var(--danger);border-color:rgba(255,155,155,.35);background:rgba(255,155,155,.07)}
-.flash.success{border-color:rgba(43,192,131,.4)}
+/* ---------- Flash ---------- */
+.flashes{display:grid;gap:8px;margin-bottom:12px}
+.flash{
+  display:flex;align-items:center;gap:10px;padding:13px 16px;border-radius:16px;
+  background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  box-shadow:0 0 0 .5px var(--sep);font-size:14.5px;
+  animation:pop .5s var(--ease);transition:opacity .4s,transform .4s;
+}
+.flash::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.flash.error{color:var(--danger)}
+.flash.error::before{background:var(--danger)}
+.flash.out{opacity:0;transform:translateY(-8px)}
+@keyframes pop{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
 
-/* Search */
-.search{position:relative;margin-bottom:10px}
-.search input{padding-left:40px;border-radius:14px;background:var(--panel2)}
-.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.6;pointer-events:none}
+/* ---------- Search ---------- */
+.search{position:relative;margin-bottom:16px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--text-3);pointer-events:none}
+.search input{
+  width:100%;height:38px;border:0;border-radius:11px;padding:0 34px 0 36px;
+  background:var(--fill);color:var(--text);font:inherit;font-size:16px;outline:0;
+  transition:background .2s,box-shadow .2s;
+}
+.search input::placeholder{color:var(--text-3)}
+.search input:focus{background:var(--fill-2);box-shadow:0 0 0 3px var(--accent-soft)}
+.search input::-webkit-search-cancel-button{display:none}
+.clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--text-3);color:var(--bg);display:none;place-items:center;font-size:13px;line-height:1}
+.clear.show{display:grid}
 
-/* Conversation list */
-.list{display:grid;gap:6px}
+/* ---------- Quick actions ---------- */
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.tile{
+  position:relative;overflow:hidden;text-align:left;padding:16px;border-radius:22px;
+  background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  box-shadow:0 0 0 .5px var(--sep);
+  display:flex;flex-direction:column;gap:12px;min-height:112px;
+  transition:transform .3s var(--ease);
+}
+.tile:active{transform:scale(.96)}
+.tile .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+.tile.alt .ic{background:linear-gradient(135deg,#5ea0ff,#7d6bff);color:#fff}
+.tile .ic svg{width:21px;height:21px}
+.tile b{display:block;font-weight:650;font-size:15.5px;letter-spacing:-.02em}
+.tile small{display:block;color:var(--text-2);font-size:12.5px;line-height:1.3;margin-top:1px}
+
+/* ---------- List ---------- */
+.section-label{padding:0 6px 8px;color:var(--text-2);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.list{
+  background:var(--card);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-radius:22px;box-shadow:0 0 0 .5px var(--sep);overflow:hidden;
+}
 .item{
-  position:relative;display:flex;align-items:center;gap:13px;
-  padding:12px 14px;border-radius:14px;
-  border:1px solid transparent;transition:.18s;
+  position:relative;display:flex;align-items:center;gap:13px;padding:11px 16px 11px 14px;
+  transition:background .15s;animation:rise .55s var(--ease) both;
 }
-.item:hover{background:var(--panel2);border-color:var(--line)}
-.item.has-unread{background:var(--green-soft);border-color:rgba(43,192,131,.25)}
-.item.has-unread::before{
-  content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:3px;background:var(--green);
-}
+.item:active{background:var(--fill-2)}
+@media(hover:hover){.item:hover{background:var(--fill)}}
+.item + .item::before{content:"";position:absolute;top:0;left:75px;right:0;height:.5px;background:var(--sep)}
+.item:nth-child(2){animation-delay:.03s}.item:nth-child(3){animation-delay:.06s}
+.item:nth-child(4){animation-delay:.09s}.item:nth-child(5){animation-delay:.12s}
+.item:nth-child(n+6){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 10px var(--accent);margin-right:-4px}
 .avatar{
-  width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;
-  display:grid;place-items:center;color:#eafff4;font-weight:800;font-size:18px;
-  background:linear-gradient(135deg,#1f6b4d,#2bc083);
-  box-shadow:0 0 0 2px var(--panel);
+  width:50px;height:50px;flex:0 0 50px;border-radius:50%;object-fit:cover;
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px;
+  background:linear-gradient(160deg,#3ee89f,#12935b);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18);
 }
-.avatar.c1{background:linear-gradient(135deg,#1f6b4d,#2bc083)}
-.avatar.c2{background:linear-gradient(135deg,#1d5c6b,#35b9d1)}
-.avatar.c3{background:linear-gradient(135deg,#5a3f8f,#a37cf0)}
-.avatar.c4{background:linear-gradient(135deg,#8f5a2a,#f0a24a)}
-.avatar.c5{background:linear-gradient(135deg,#8f2a52,#f06fa0)}
-.avatar.group{background:linear-gradient(135deg,#134e3a,#1f8f66);font-size:21px}
+.avatar.c1{background:linear-gradient(160deg,#3ee89f,#12935b)}
+.avatar.c2{background:linear-gradient(160deg,#5ac8fa,#1d7fc4)}
+.avatar.c3{background:linear-gradient(160deg,#b58cff,#6a45d6)}
+.avatar.c4{background:linear-gradient(160deg,#ffb457,#d9741a)}
+.avatar.c5{background:linear-gradient(160deg,#ff7aa8,#d42c68)}
+.avatar.group{background:linear-gradient(160deg,#2f3b36,#16201c);font-size:22px}
 .info{min-width:0;flex:1}
 .info strong,.preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.info strong{font-size:15.5px}
-.preview{font-size:13px;color:var(--muted);margin-top:2px}
-.item.has-unread .info strong{color:#f1fff7}
-.item.has-unread .preview{color:#cfeee0}
-.chev{color:var(--muted);transition:.2s}
-.item:hover .chev{transform:translateX(3px);color:var(--green)}
+.info strong{font-weight:600;font-size:16.5px;letter-spacing:-.02em}
+.preview{font-size:14.5px;color:var(--text-2);margin-top:1px}
+.item.has-unread .info strong{font-weight:700}
+.item.has-unread .preview{color:var(--text)}
+.meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.chev{width:8px;height:14px;color:var(--text-3)}
 .unread-badge{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:22px;height:22px;padding:0 7px;border-radius:99px;
-  background:var(--green);color:#042016;font-size:11px;font-weight:850;
-  box-shadow:0 0 14px var(--green-glow);
+  display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;
+  border-radius:99px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;
 }
+.row-end{display:flex;align-items:center;gap:8px}
 
-/* Empty */
-.empty{padding:38px 10px;text-align:center;color:var(--muted)}
-.empty .icon{font-size:38px;margin-bottom:8px;opacity:.8}
-.empty strong{display:block;color:var(--text);margin-bottom:4px;font-size:16px}
-.no-results{display:none;padding:26px 10px;text-align:center;color:var(--muted)}
+/* ---------- Empty ---------- */
+.empty{text-align:center;padding:54px 24px 46px}
+.empty .art{
+  width:84px;height:84px;margin:0 auto 18px;border-radius:26px;display:grid;place-items:center;
+  background:linear-gradient(160deg,var(--accent-soft),transparent);box-shadow:inset 0 0 0 .5px var(--sep);
+  font-size:38px;animation:float 4s ease-in-out infinite;
+}
+@keyframes float{50%{transform:translateY(-6px)}}
+.empty h3{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.empty p{margin:0 auto 20px;max-width:290px;color:var(--text-2);font-size:15px}
+.no-results{display:none;text-align:center;padding:40px 20px;color:var(--text-2)}
+.no-results b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
 
-/* Forms */
-label{display:block;margin:14px 0 6px;color:var(--muted);font-size:13px;font-weight:600}
-input,textarea{
-  width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
-  background:#08140f;color:var(--text);font:inherit;transition:.2s;
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;
+  border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:650;font-size:16px;
+  transition:transform .25s var(--ease),filter .2s;
 }
-input::placeholder,textarea::placeholder{color:#5f7a6d}
-input:focus,textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
-textarea{resize:vertical;min-height:80px}
-.hint{font-size:12px;color:var(--muted);margin-top:7px}
-.divider{height:1px;background:var(--line-soft);margin:18px 0}
+.btn:active{transform:scale(.96);filter:brightness(.92)}
+.btn.block{width:100%}
 
-/* Mobile */
-@media(max-width:820px){
-  .grid{grid-template-columns:1fr}
-  .side{position:static;order:-1}
-  .side .group-panel{display:none}
-  .side .group-panel.open{display:block}
-  .toggle-group{display:inline-flex}
+/* ---------- FAB (mobile) ---------- */
+.fab{
+  position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(var(--sab) + 18px);z-index:25;
+  height:56px;padding:0 20px 0 17px;border-radius:99px;display:none;align-items:center;gap:8px;
+  background:var(--accent);color:var(--accent-ink);font-weight:700;
+  box-shadow:0 12px 34px rgba(48,217,139,.38),0 2px 6px rgba(0,0,0,.3);
+  transition:transform .3s var(--ease);
 }
-@media(min-width:821px){.toggle-group{display:none}}
-@media(max-width:520px){
-  .wrap{padding:0 11px 30px}
-  .panel{padding:15px}
-  .avatar{width:44px;height:44px;flex-basis:44px}
+.fab:active{transform:scale(.93)}
+.fab svg{width:21px;height:21px}
+
+/* ---------- Sheet ---------- */
+.scrim{
+  position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .35s;
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;z-index:51;left:0;right:0;bottom:0;margin:auto;max-width:520px;
+  max-height:92vh;overflow:auto;overscroll-behavior:contain;
+  background:var(--card-solid);border-radius:28px 28px 0 0;
+  padding:10px 20px calc(var(--sab) + 22px);
+  box-shadow:0 -20px 60px rgba(0,0,0,.45),inset 0 .5px 0 var(--sep);
+  transform:translateY(105%);transition:transform .45s var(--ease);visibility:hidden;
+}
+.sheet.open{transform:none;visibility:visible}
+.grabber{width:38px;height:5px;border-radius:5px;background:var(--text-3);margin:0 auto 14px;opacity:.6}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.sheet-head h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.025em}
+.close{width:30px;height:30px;border-radius:50%;background:var(--fill-2);color:var(--text-2);display:grid;place-items:center}
+.close svg{width:14px;height:14px}
+.sheet .sub{margin:0 0 6px;color:var(--text-2);font-size:14.5px}
+.field{margin-top:16px}
+.field label{display:block;margin:0 0 7px 4px;color:var(--text-2);font-size:13px;font-weight:600}
+.field input,.field textarea{
+  width:100%;border:0;border-radius:14px;padding:14px 15px;background:var(--fill);
+  color:var(--text);font:inherit;font-size:16px;outline:0;transition:.2s;
+}
+.field input::placeholder,.field textarea::placeholder{color:var(--text-3)}
+.field input:focus,.field textarea:focus{background:var(--fill-2);box-shadow:0 0 0 3px var(--accent-soft)}
+.field textarea{resize:none;min-height:96px}
+.hint{margin:8px 4px 0;font-size:12.5px;color:var(--text-3)}
+.sheet .btn{margin-top:20px}
+
+/* ---------- Responsive ---------- */
+@media(max-width:640px){
+  .fab{display:inline-flex}
+  .quick .tile{min-height:104px;padding:14px}
+  .item{padding:10px 14px 10px 12px}
+  .item + .item::before{left:73px}
+  .avatar{width:48px;height:48px;flex-basis:48px}
+}
+@media(min-width:641px){
+  .sheet{
+    top:50%;bottom:auto;border-radius:28px;max-height:86vh;padding-bottom:24px;
+    transform:translateY(-46%) scale(.96);opacity:0;transition:transform .45s var(--ease),opacity .3s;
+  }
+  .sheet.open{transform:translateY(-50%);opacity:1}
+  .grabber{display:none}
+  .sheet{padding-top:22px}
+}
+@media(max-width:360px){.quick{grid-template-columns:1fr}.tile{min-height:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='3') }}">
 </head>
 <body>
-<main class="wrap">
 
-<header class="top">
-  <a class="brand" href="{{ url_for('dashboard') }}"><span class="back">←</span> FUNAAB ONE</a>
-  <a class="btn secondary" href="{{ url_for('find_students') }}">🔎 Find students</a>
+<!-- Nav -->
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="back" href="{{ url_for('dashboard') }}" aria-label="Back to FUNAAB ONE">
+      <svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>
+      <span>FUNAAB ONE</span>
+    </a>
+    <div class="nav-title">Messages</div>
+    <div class="nav-actions">
+      <a class="icon-btn" href="{{ url_for('find_students') }}" aria-label="Find students">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </a>
+      <button class="icon-btn" type="button" data-open-sheet aria-label="New group">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+  </div>
 </header>
 
-{% with notices=get_flashed_messages(with_categories=true) %}
-  {% for category,message in notices %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
-{% endwith %}
+<main class="wrap">
 
-<div class="grid">
+  <div class="large-title" id="largeTitle">
+    <h1>Messages</h1>
+    {% if unread_message_count %}<span class="total-pill"><i></i>{{ unread_message_count if unread_message_count < 100 else '99+' }} unread</span>{% endif %}
+  </div>
+
+  {% with notices=get_flashed_messages(with_categories=true) %}
+    {% if notices %}<div class="flashes">
+      {% for category,message in notices %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+    </div>{% endif %}
+  {% endwith %}
+
+  {% if conversations %}
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="filter" type="search" placeholder="Search" autocomplete="off" aria-label="Search conversations">
+    <button class="clear" id="clear" type="button" aria-label="Clear search">×</button>
+  </div>
+  {% endif %}
+
+  <!-- Quick actions -->
+  <div class="quick">
+    <a class="tile" href="{{ url_for('find_students') }}">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
+      <span><b>Private chat</b><small>Find a student and say hi</small></span>
+    </a>
+    <button class="tile alt" type="button" data-open-sheet>
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+      <span><b>New group</b><small>Class or study squad</small></span>
+    </button>
+  </div>
 
   <!-- Conversations -->
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Your messages
-        {% if unread_message_count %}<span class="unread-badge">{{ unread_message_count if unread_message_count < 100 else '99+' }}</span>{% endif %}
-      </h2>
-      <button type="button" class="btn secondary toggle-group" id="toggleGroup">➕ New group</button>
-    </div>
-
-    {% if conversations %}
-    <div class="search">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="filter" type="search" placeholder="Search conversations…" autocomplete="off" aria-label="Search conversations">
-    </div>
-    {% endif %}
-
-    <div class="list" id="convoList">
-    {% for conversation in conversations %}
-      {% set other = namespace(user=none) %}
-      {% for member in conversation.members %}{% if member.user_id != student.id %}{% set other.user = member.user %}{% endif %}{% endfor %}
-      {% set display_name = conversation.title if conversation.is_group else (other.user.full_name if other.user else 'Conversation') %}
-      <a class="item {{ 'has-unread' if unread_by_conversation.get(conversation.id, 0) else '' }}" data-name="{{ display_name|lower }}" href="{{ url_for('conversation_view', conversation_id=conversation.id) }}">
-        {% if conversation.is_group %}
-          <div class="avatar group">👥</div>
-        {% elif other.user and other.user.profile_picture %}
-          <img class="avatar" src="{{ other.user.profile_picture }}" alt="">
-        {% else %}
-          <div class="avatar c{{ (loop.index % 5) + 1 }}">{{ display_name[:1]|upper }}</div>
-        {% endif %}
-        <div class="info">
-          <strong>{{ display_name }}</strong>
-          <span class="preview">{% set latest_message = latest_message_by_conversation.get(conversation.id) %}{% if latest_message %}{{ latest_message.sender.full_name }}: {{ latest_message.body }}{% else %}No messages yet — say hello{% endif %}</span>
-        </div>
-        {% if unread_by_conversation.get(conversation.id, 0) %}
-          <span class="unread-badge" aria-label="{{ unread_by_conversation[conversation.id] }} unread messages">{{ unread_by_conversation[conversation.id] if unread_by_conversation[conversation.id] < 100 else '99+' }}</span>
-        {% endif %}
-        <span class="chev">›</span>
-      </a>
-    {% else %}
-      <div class="empty">
-        <div class="icon">💬</div>
-        <strong>No conversations yet</strong>
-        Find a student and start chatting, or create a group.
+  {% if conversations %}<div class="section-label">Conversations</div>{% endif %}
+  <section class="list" id="convoList" {% if not conversations %}style="background:none;box-shadow:none"{% endif %}>
+  {% for conversation in conversations %}
+    {% set other = namespace(user=none) %}
+    {% for member in conversation.members %}{% if member.user_id != student.id %}{% set other.user = member.user %}{% endif %}{% endfor %}
+    {% set display_name = conversation.title if conversation.is_group else (other.user.full_name if other.user else 'Conversation') %}
+    {% set unread = unread_by_conversation.get(conversation.id, 0) %}
+    <a class="item {{ 'has-unread' if unread else '' }}" data-name="{{ display_name|lower }}" href="{{ url_for('conversation_view', conversation_id=conversation.id) }}">
+      {% if unread %}<span class="dot" aria-hidden="true"></span>{% endif %}
+      {% if conversation.is_group %}
+        <div class="avatar group">👥</div>
+      {% elif other.user and other.user.profile_picture %}
+        <img class="avatar" src="{{ other.user.profile_picture }}" alt="">
+      {% else %}
+        <div class="avatar c{{ (loop.index % 5) + 1 }}">{{ display_name[:1]|upper }}</div>
+      {% endif %}
+      <div class="info">
+        <strong>{{ display_name }}</strong>
+        <span class="preview">{% set latest_message = latest_message_by_conversation.get(conversation.id) %}{% if latest_message %}{{ latest_message.sender.full_name }}: {{ latest_message.body }}{% else %}No messages yet — say hello{% endif %}</span>
       </div>
-    {% endfor %}
+      <div class="row-end">
+        {% if unread %}<span class="unread-badge" aria-label="{{ unread }} unread messages">{{ unread if unread < 100 else '99+' }}</span>{% endif %}
+        <svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 6 6-6 6"/></svg>
+      </div>
+    </a>
+  {% else %}
+    <div class="empty">
+      <div class="art">💬</div>
+      <h3>No conversations yet</h3>
+      <p>Find a student and start chatting, or create a group for your class.</p>
+      <a class="btn" href="{{ url_for('find_students') }}">Find students</a>
     </div>
-    <div class="no-results" id="noResults">No conversations match your search.</div>
+  {% endfor %}
   </section>
+  <div class="no-results" id="noResults"><b>No results</b>Try a different name.</div>
 
-  <!-- Sidebar -->
-  <aside class="side">
-    <div class="panel">
-      <h3>Start a private chat</h3>
-      <p class="muted" style="margin:6px 0 14px">Open a student's profile or use Find Students to start a conversation.</p>
-      <a class="btn block" href="{{ url_for('find_students') }}">Find students</a>
-    </div>
-
-    <div class="panel group-panel" id="groupPanel">
-      <h3>Create a group chat</h3>
-      <p class="muted" style="margin:6px 0 0">Bring your class or study group together.</p>
-      <form class="form" method="post" action="{{ url_for('messages_inbox') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label for="title">Group name</label>
-        <input id="title" name="title" maxlength="100" minlength="3" required placeholder="e.g. 300 Level Computer Science">
-        <label for="usernames">Student usernames</label>
-        <textarea id="usernames" name="usernames" required placeholder="e.g. ada_01, kunle22, zainab"></textarea>
-        <div class="hint">Enter usernames separated by commas. You will be included automatically.</div>
-        <button class="block" style="margin-top:14px" type="submit">Create group chat</button>
-      </form>
-    </div>
-  </aside>
-
-</div>
 </main>
+
+<!-- Floating button (mobile) -->
+<button class="fab" type="button" data-open-sheet aria-label="New group chat">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  New group
+</button>
+
+<!-- Group sheet -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grabber"></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">New group</h2>
+    <button class="close" type="button" id="closeSheet" aria-label="Close">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m1 1 12 12M13 1 1 13"/></svg>
+    </button>
+  </div>
+  <p class="sub">Bring your class or study group together.</p>
+  <form method="post" action="{{ url_for('messages_inbox') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="title">Group name</label>
+      <input id="title" name="title" maxlength="100" minlength="3" required placeholder="e.g. 300 Level Computer Science">
+    </div>
+    <div class="field">
+      <label for="usernames">Student usernames</label>
+      <textarea id="usernames" name="usernames" required placeholder="e.g. ada_01, kunle22, zainab"></textarea>
+      <div class="hint">Separate usernames with commas. You'll be added automatically.</div>
+    </div>
+    <button class="btn block" type="submit">Create group chat</button>
+  </form>
+</div>
 
 <script>
 (function(){
-  // Live search filter
-  var input=document.getElementById('filter');
-  var items=document.querySelectorAll('#convoList .item');
-  var none=document.getElementById('noResults');
+  var $=function(id){return document.getElementById(id)};
+
+  // Collapsing large title -> nav title
+  var nav=$('nav'),title=$('largeTitle');
+  if(nav&&title&&'IntersectionObserver' in window){
+    new IntersectionObserver(function(e){
+      nav.classList.toggle('scrolled',!e[0].isIntersecting);
+    },{rootMargin:'-56px 0px 0px 0px',threshold:0}).observe(title);
+  }else{
+    window.addEventListener('scroll',function(){nav.classList.toggle('scrolled',scrollY>40)},{passive:true});
+  }
+
+  // Live search
+  var input=$('filter'),clear=$('clear'),none=$('noResults');
+  var items=[].slice.call(document.querySelectorAll('#convoList .item'));
+  function run(){
+    var q=input.value.trim().toLowerCase(),shown=0;
+    items.forEach(function(el){
+      var ok=!q||el.dataset.name.indexOf(q)!==-1;
+      el.style.display=ok?'':'none';
+      if(ok)shown++;
+    });
+    none.style.display=shown?'none':'block';
+    clear.classList.toggle('show',!!q);
+  }
   if(input){
-    input.addEventListener('input',function(){
-      var q=input.value.trim().toLowerCase(),shown=0;
-      items.forEach(function(el){
-        var match=!q||el.dataset.name.indexOf(q)!==-1;
-        el.style.display=match?'':'none';
-        if(match)shown++;
-      });
-      none.style.display=shown?'none':'block';
-    });
+    input.addEventListener('input',run);
+    clear.addEventListener('click',function(){input.value='';run();input.focus()});
   }
-  // Mobile: toggle group form
-  var btn=document.getElementById('toggleGroup');
-  var panel=document.getElementById('groupPanel');
-  if(btn&&panel){
-    btn.addEventListener('click',function(){
-      panel.classList.toggle('open');
-      if(panel.classList.contains('open')){
-        panel.scrollIntoView({behavior:'smooth',block:'center'});
-        document.getElementById('title').focus({preventScroll:true});
-      }
-    });
+
+  // Sheet
+  var sheet=$('sheet'),scrim=$('scrim'),lastFocus=null;
+  function open(){
+    lastFocus=document.activeElement;
+    sheet.classList.add('open');scrim.classList.add('open');
+    document.body.classList.add('locked');
+    setTimeout(function(){$('title').focus({preventScroll:true})},350);
   }
+  function close(){
+    sheet.classList.remove('open');scrim.classList.remove('open');
+    document.body.classList.remove('locked');
+    if(lastFocus)lastFocus.focus({preventScroll:true});
+  }
+  [].forEach.call(document.querySelectorAll('[data-open-sheet]'),function(b){b.addEventListener('click',open)});
+  $('closeSheet').addEventListener('click',close);
+  scrim.addEventListener('click',close);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('open'))close()});
+
+  // Swipe-down to dismiss (mobile)
+  var startY=null,dy=0;
+  sheet.addEventListener('touchstart',function(e){
+    if(sheet.scrollTop<=0){startY=e.touches[0].clientY;dy=0;sheet.style.transition='none'}
+  },{passive:true});
+  sheet.addEventListener('touchmove',function(e){
+    if(startY===null)return;
+    dy=Math.max(0,e.touches[0].clientY-startY);
+    if(innerWidth<=640)sheet.style.transform='translateY('+dy+'px)';
+  },{passive:true});
+  sheet.addEventListener('touchend',function(){
+    if(startY===null)return;
+    sheet.style.transition='';sheet.style.transform='';
+    if(dy>110)close();
+    startY=null;dy=0;
+  });
+
+  // Auto-dismiss flash messages
+  [].forEach.call(document.querySelectorAll('.flash:not(.error)'),function(f){
+    setTimeout(function(){f.classList.add('out');setTimeout(function(){f.remove()},400)},4500);
+  });
 })();
 </script>
 </body>
