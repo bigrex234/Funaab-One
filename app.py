@@ -1854,6 +1854,13 @@ def more_page():
     return render_template("more.html", student=current_user)
 
 
+@app.route("/personalization")
+@login_required
+def personalization_studio():
+    """Samsung-inspired, browser-persisted appearance and experience controls."""
+    return render_template("personalization.html", student=current_user)
+
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
