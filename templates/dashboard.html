@@ -5,11 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#030a07">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+      (() => {
+        const nav = navigator;
+        const lowMemory = Number(nav.deviceMemory || 8) <= 4;
+        const fewCores = Number(nav.hardwareConcurrency || 8) <= 4;
+        const saveData = Boolean(nav.connection && nav.connection.saveData);
+        const slowNetwork = Boolean(nav.connection && /2g/.test(nav.connection.effectiveType || ''));
+        if (lowMemory || fewCores || saveData || slowNetwork) document.documentElement.classList.add('funaab-lite');
+      })();
+    </script>
     <title>Campus Feed | FUNAAB ONE</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 
     <script>
         try {
@@ -707,7 +718,27 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 .online-card{margin-top:14px}.online-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.online-head strong{font-size:13px}.online-count{color:var(--g);font-size:11px;font-weight:800}.online-people{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.online-person{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text);font-size:11px}.online-avatar{position:relative;width:34px;height:34px;flex:0 0 34px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--g-soft);font-weight:800}.online-avatar img{width:100%;height:100%;object-fit:cover}.online-avatar:after{content:"";position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid var(--surface);border-radius:50%;background:#35e69a}.online-empty{color:var(--muted);font-size:11px;line-height:1.5}
 @media(max-width:760px){.welcome-panel{grid-template-columns:1fr;padding:18px;margin:2px 0 16px;border-radius:21px}.welcome-actions a{flex:1}.dock .dock-create{flex:0 0 50px}}
 @media(prefers-reduced-motion:reduce){.sidebar .nav a:hover{transform:none}}
-    </style>
+    
+/* Performance layer: keep the visual identity while reducing work on long feeds. */
+#feedPosts > .post { content-visibility: auto; contain-intrinsic-size: auto 620px; }
+.post-media img, .post-head img, .comment img, .online-avatar img { content-visibility: auto; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+.funaab-lite *, .funaab-lite *::before, .funaab-lite *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+}
+.funaab-lite .aurora, .funaab-lite .ambient, .funaab-lite .blob, .funaab-lite .ripple,
+.funaab-lite .burst-heart, .funaab-lite .tilt { display: none !important; }
+.funaab-lite .card, .funaab-lite .post, .funaab-lite .glass-panel,
+.funaab-lite .topbar, .funaab-lite .sidebar, .funaab-lite .dock,
+.funaab-lite .overlay, .funaab-lite .story-modal-backdrop {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 5px 18px rgba(0,0,0,.16) !important;
+}
+.funaab-lite .post.rv, .funaab-lite .post.rv.in { opacity: 1 !important; transform: none !important; filter: none !important; }
+.funaab-lite #feedPosts > .post { contain-intrinsic-size: auto 520px; }
+@media (max-width: 700px) { #feedPosts > .post { contain-intrinsic-size: auto 520px; } }
+</style>
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='6') }}">
 </head>
 
@@ -2105,8 +2136,9 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 
   loadButton.addEventListener('click', loadNewPosts);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForPosts(); });
-  window.setInterval(checkForPosts, 20000);
-  window.setTimeout(checkForPosts, 2500);
+  const liteMode = document.documentElement.classList.contains('funaab-lite');
+  window.setInterval(checkForPosts, liteMode ? 60000 : 35000);
+  window.setTimeout(checkForPosts, liteMode ? 6000 : 3500);
 })();
 </script>
 
@@ -2116,6 +2148,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const rootEl = document.documentElement;
+  if (rootEl.classList.contains('funaab-lite') || reduce) return;
   const bar = document.getElementById('scrollBar');
   const top = document.querySelector('.topbar');
 
@@ -2251,6 +2284,19 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 })();
 </script>
 
+<script>
+(() => {
+  const images = document.querySelectorAll('img');
+  images.forEach((img, index) => {
+    if (!img.hasAttribute('loading')) img.loading = index < 3 ? 'eager' : 'lazy';
+    img.decoding = 'async';
+    if (index >= 3 && !img.hasAttribute('fetchpriority')) img.fetchPriority = 'low';
+  });
+  document.querySelectorAll('video').forEach(video => {
+    if (!video.hasAttribute('preload')) video.preload = 'none';
+  });
+})();
+</script>
 <script src="{{ url_for('static', filename='funaab-video.js', v='1') }}" defer></script>{% include '_smart_notifications.html' %}
 <script>
 (() => {
@@ -2258,8 +2304,11 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
   const escapeHtml=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const heartbeat=()=>fetch('/api/presence/heartbeat',{method:'POST',headers:{'X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content||'','X-Requested-With':'XMLHttpRequest'}}).catch(()=>{});
   async function refresh(){try{const response=await fetch('/api/presence/online',{headers:{'X-Requested-With':'XMLHttpRequest'}});if(!response.ok)return;const data=await response.json();count.textContent=`${data.users.length} active`;people.innerHTML=data.users.length?data.users.map(user=>`<a class="online-person" href="/u/${encodeURIComponent(user.username)}" title="${escapeHtml(user.department)} · ${escapeHtml(user.level)} Level"><span class="online-avatar">${user.avatar?`<img src="${escapeHtml(user.avatar)}" alt="">`:escapeHtml((user.name||user.username).slice(0,1).toUpperCase())}</span><span>${escapeHtml((user.name||user.username).split(' ')[0])}</span></a>`).join(''):'<span class="online-empty">No other students online right now. Check back soon.</span>';}catch(e){count.textContent='Unavailable';}}
-  heartbeat();refresh();setInterval(heartbeat,45000);setInterval(refresh,60000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat();});
+  const liteMode=document.documentElement.classList.contains('funaab-lite');
+  heartbeat();refresh();
+  setInterval(()=>{if(!document.hidden)heartbeat();},liteMode?90000:60000);
+  setInterval(()=>{if(!document.hidden)refresh();},liteMode?120000:75000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){heartbeat();refresh();}});
 })();
 </script>
 </body>
