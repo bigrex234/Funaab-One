@@ -32,11 +32,15 @@
     if(!window.F1_ROOM)return;
     const data=await get(`/api/voice-rooms/${window.F1_ROOM.id}/participants`);
     const people=document.getElementById('people'); if(!people)return;
-    people.innerHTML=data.participants.map(p=>`<div class="person"><div class="avatar">${p.avatar?`<img src="${escapeHtml(p.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:escapeHtml((p.name||p.username).slice(0,1).toUpperCase())}</div><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.role)}${p.status==='requested'?' · requesting mic':''}</small></div>`).join('') || '<p class="muted">You are the first person here.</p>';
+    const speakers=data.participants.filter(p=>['host','speaker'].includes(p.role));
+    const peopleCount=document.getElementById('roomPeopleCount'), speakerCount=document.getElementById('roomSpeakerCount');
+    if(peopleCount)peopleCount.textContent=data.participants.length;
+    if(speakerCount)speakerCount.textContent=speakers.length;
+    people.innerHTML=data.participants.map(p=>`<div class="person" data-role="${escapeHtml(p.role)}"><div class="avatar">${p.avatar?`<img src="${escapeHtml(p.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`:escapeHtml((p.name||p.username).slice(0,1).toUpperCase())}<i class="presence-dot" aria-hidden="true"></i></div><strong>${escapeHtml(p.name||p.username)}</strong><small>${p.role==='host'?'★ Host':p.role==='speaker'?'● Speaker':p.status==='requested'?'✋ Request pending':'Listening'}</small></div>`).join('') || '<p class="empty">You are the first person here. Invite others to join the conversation.</p>';
     const list=document.getElementById('requestList');
-    if(list && window.F1_ROOM.host){const req=data.participants.filter(p=>p.status==='requested');list.innerHTML=req.length?req.map(p=>`<div>${escapeHtml(p.name)} <button class="btn primary" data-approve="${p.id}">Approve</button> <button class="btn" data-deny="${p.id}">Dismiss</button></div>`).join(''):'No requests yet.';}
+    if(list && window.F1_ROOM.host){const req=data.participants.filter(p=>p.status==='requested');list.innerHTML=req.length?req.map(p=>`<div class="request-row"><span><strong>${escapeHtml(p.name||p.username)}</strong><br><small class="muted">Wants to join the conversation</small></span><span class="request-actions"><button class="btn primary" data-approve="${p.id}">Approve</button><button class="btn" data-deny="${p.id}">Dismiss</button></span></div>`).join(''):'No speaking requests yet. You’ll see them here.';}
     const me=data.participants.find(p=>p.username===window.F1_ROOM.username);
-    const reqBtn=document.getElementById('requestBtn'); if(reqBtn && me?.status==='requested'){reqBtn.disabled=true;reqBtn.textContent='Request sent';}
+    const reqBtn=document.getElementById('requestBtn'); if(reqBtn && me?.status==='requested'){reqBtn.disabled=true;reqBtn.textContent='✓ Request sent';} else if(reqBtn && me && ['host','speaker'].includes(me.role)){reqBtn.hidden=true;}
     const speakerNow=data.participants.some(p=>p.username===window.F1_ROOM.username && ['host','speaker'].includes(p.role));
     if(speakerNow && !micEnabled && liveRoom){
       const payload=await post('/api/livekit/token',{room_name:window.F1_ROOM.roomName});
