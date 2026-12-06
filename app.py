@@ -1847,6 +1847,13 @@ def _save_arcade_score(game_key, minimum, maximum, min_duration, max_duration, s
     return jsonify(ok=True, best_score=best_score, rank=rank)
 
 
+@app.route("/more")
+@login_required
+def more_page():
+    """Directory for secondary FUNAAB ONE tools and account destinations."""
+    return render_template("more.html", student=current_user)
+
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
