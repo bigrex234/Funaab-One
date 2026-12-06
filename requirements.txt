@@ -9,3 +9,4 @@ gunicorn>=22.0,<24.0
 python-dotenv>=1.0,<2.0
 groq
 qrcode>=7.4,<9.0
+livekit-api>=1.0,<2.0
