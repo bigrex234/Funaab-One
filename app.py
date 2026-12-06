@@ -34,6 +34,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.exceptions import RequestEntityTooLarge
 import qrcode
 from qrcode.image.svg import SvgPathImage
+from livekit import api as livekit_api
 
 
 # ==================================================
@@ -525,6 +526,48 @@ class MessageReaction(db.Model):
     emoji = db.Column(db.String(8), nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     message = db.relationship("Message", back_populates="reactions")
+    user = db.relationship("User")
+
+
+class VoiceCall(db.Model):
+    """Private one-to-one voice call invitation and lifecycle."""
+    id = db.Column(db.Integer, primary_key=True)
+    caller_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    room_name = db.Column(db.String(80), nullable=False, unique=True)
+    status = db.Column(db.String(20), nullable=False, default="ringing", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+    answered_at = db.Column(db.DateTime, nullable=True)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    caller = db.relationship("User", foreign_keys=[caller_id])
+    recipient = db.relationship("User", foreign_keys=[recipient_id])
+
+
+class VoiceRoom(db.Model):
+    """A public audio broadcast or a private/group voice room."""
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.String(400), nullable=False, default="")
+    kind = db.Column(db.String(20), nullable=False, index=True)  # live or group
+    visibility = db.Column(db.String(20), nullable=False, default="public", index=True)
+    room_name = db.Column(db.String(80), nullable=False, unique=True)
+    host_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="live", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    host = db.relationship("User", foreign_keys=[host_id])
+    participants = db.relationship("VoiceRoomParticipant", back_populates="room", cascade="all, delete-orphan")
+
+
+class VoiceRoomParticipant(db.Model):
+    __table_args__ = (db.UniqueConstraint("room_id", "user_id", name="unique_voice_room_participant"),)
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("voice_room.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = db.Column(db.String(20), nullable=False, default="listener")  # host, speaker, listener
+    status = db.Column(db.String(20), nullable=False, default="joined", index=True)  # joined, requested, left, removed
+    joined_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    room = db.relationship("VoiceRoom", back_populates="participants")
     user = db.relationship("User")
 
 
@@ -4696,6 +4739,363 @@ def repost_post(post_id):
         flash("Could not repost this post. Please try again.", "error")
 
     return dashboard_redirect()
+
+
+# ==================================================
+# CALLS & LIVE — LiveKit voice experiences
+# ==================================================
+
+
+def livekit_is_configured():
+    return all(os.environ.get(key, "").strip() for key in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"))
+
+
+def livekit_token(room_name, user, can_publish=True, can_admin=False):
+    """Mint a short-lived, opaque-identity token; never expose server credentials."""
+    token = livekit_api.AccessToken(
+        os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"]
+    ).with_identity(f"funaab-user-{user.id}").with_name(user.username).with_grants(
+        livekit_api.VideoGrants(
+            room_join=True,
+            room=room_name,
+            can_subscribe=True,
+            can_publish=bool(can_publish),
+            can_publish_data=False,
+            can_publish_sources=["microphone"] if can_publish else [],
+            room_admin=bool(can_admin),
+        )
+    )
+    return token.to_jwt()
+
+
+def _voice_room_payload(room):
+    active = [p for p in room.participants if p.status in {"joined", "requested"}]
+    return {
+        "id": room.id, "title": room.title, "description": room.description,
+        "kind": room.kind, "visibility": room.visibility,
+        "host": room.host.username, "host_name": room.host.full_name,
+        "host_avatar": room.host.profile_picture, "created_at": room.created_at.isoformat(),
+        "listener_count": sum(1 for p in active if p.role == "listener"),
+        "speaker_count": sum(1 for p in active if p.role in {"host", "speaker"}),
+    }
+
+
+@app.route("/calls-live")
+@login_required
+def calls_live():
+    if not livekit_is_configured():
+        setup_message = "Calls & Live is ready for setup. Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to your Vercel environment variables to enable voice connections."
+    else:
+        setup_message = None
+    invited_room_ids = select(VoiceRoomParticipant.room_id).where(
+        VoiceRoomParticipant.user_id == current_user.id,
+        VoiceRoomParticipant.status.in_(["invited", "joined", "requested"]),
+    )
+    rooms = db.session.scalars(
+        select(VoiceRoom).where(VoiceRoom.status == "live", or_(
+            VoiceRoom.visibility == "public", VoiceRoom.id.in_(invited_room_ids)))
+        .order_by(VoiceRoom.created_at.desc()).limit(60)
+    ).all()
+    rooms = [r for r in rooms if not users_blocked_between(current_user.id, r.host_id)]
+    return render_template("calls_live.html", student=current_user, rooms=rooms, setup_message=setup_message)
+
+
+@app.route("/api/calls/start/<string:username>", methods=["POST"])
+@login_required
+def api_start_voice_call(username):
+    if not livekit_is_configured():
+        return jsonify(ok=False, error="Voice calling is not configured yet."), 503
+    recipient = db.session.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    if not recipient or recipient.id == current_user.id or recipient.is_suspended:
+        return jsonify(ok=False, error="That student cannot receive a call."), 404
+    if users_blocked_between(current_user.id, recipient.id):
+        return jsonify(ok=False, error="Calls are unavailable between these accounts."), 403
+    active = db.session.scalar(select(VoiceCall).where(
+        VoiceCall.status.in_(["ringing", "active"]),
+        or_((VoiceCall.caller_id == current_user.id) & (VoiceCall.recipient_id == recipient.id),
+            (VoiceCall.caller_id == recipient.id) & (VoiceCall.recipient_id == current_user.id))
+    ).order_by(VoiceCall.id.desc()))
+    if active:
+        return jsonify(ok=False, error="There is already a pending or active call between you."), 409
+    call = VoiceCall(caller_id=current_user.id, recipient_id=recipient.id,
+                     room_name="f1-call-" + uuid.uuid4().hex, status="ringing")
+    db.session.add(call)
+    db.session.commit()
+    return jsonify(ok=True, call_id=call.id, recipient=recipient.username)
+
+
+@app.route("/api/calls/poll")
+@login_required
+def api_poll_voice_calls():
+    now = utcnow()
+    stale = db.session.scalars(select(VoiceCall).where(
+        VoiceCall.status == "ringing", VoiceCall.created_at < now - timedelta(seconds=55)
+    )).all()
+    for call in stale:
+        call.status = "missed"
+        call.ended_at = now
+    if stale:
+        db.session.commit()
+    calls = db.session.scalars(select(VoiceCall).where(
+        or_(VoiceCall.recipient_id == current_user.id, VoiceCall.caller_id == current_user.id),
+        VoiceCall.status.in_(["ringing", "active"])
+    ).order_by(VoiceCall.created_at.desc()).limit(10)).all()
+    result = []
+    for call in calls:
+        other = call.caller if call.recipient_id == current_user.id else call.recipient
+        result.append({"id": call.id, "status": call.status, "direction": "incoming" if call.recipient_id == current_user.id else "outgoing",
+                       "other": other.username, "other_name": other.full_name, "avatar": other.profile_picture,
+                       "created_at": call.created_at.isoformat()})
+    return jsonify(ok=True, calls=result)
+
+
+@app.route("/api/calls/<int:call_id>/respond", methods=["POST"])
+@login_required
+def api_respond_voice_call(call_id):
+    call = db.session.get(VoiceCall, call_id)
+    if not call or call.recipient_id != current_user.id:
+        abort(404)
+    if call.status != "ringing":
+        return jsonify(ok=False, error="This call is no longer ringing."), 409
+    action = request.get_json(silent=True) or {}
+    if action.get("action") == "accept":
+        if users_blocked_between(call.caller_id, call.recipient_id):
+            call.status = "declined"
+            db.session.commit()
+            return jsonify(ok=False, error="This call is unavailable."), 403
+        call.status = "active"
+        call.answered_at = utcnow()
+    else:
+        call.status = "declined"
+        call.ended_at = utcnow()
+    db.session.commit()
+    return jsonify(ok=True, status=call.status, call_id=call.id, room_name=call.room_name, redirect=url_for("voice_call", call_id=call.id))
+
+
+@app.route("/voice-calls/<int:call_id>")
+@login_required
+def voice_call(call_id):
+    call = db.session.get(VoiceCall, call_id)
+    if not call or current_user.id not in {call.caller_id, call.recipient_id} or call.status != "active":
+        abort(404)
+    other = call.caller if call.recipient_id == current_user.id else call.recipient
+    if users_blocked_between(current_user.id, other.id):
+        abort(403)
+    return render_template("voice_call.html", student=current_user, call=call, other=other)
+
+
+@app.route("/api/calls/<int:call_id>/status")
+@login_required
+def api_voice_call_status(call_id):
+    call = db.session.get(VoiceCall, call_id)
+    if not call or current_user.id not in {call.caller_id, call.recipient_id}:
+        abort(404)
+    return jsonify(ok=True, status=call.status)
+
+
+@app.route("/api/calls/<int:call_id>/end", methods=["POST"])
+@login_required
+def api_end_voice_call(call_id):
+    call = db.session.get(VoiceCall, call_id)
+    if not call or current_user.id not in {call.caller_id, call.recipient_id}:
+        abort(404)
+    if call.status in {"ringing", "active"}:
+        call.status = "ended"
+        call.ended_at = utcnow()
+        db.session.commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/voice-rooms", methods=["POST"])
+@login_required
+def api_create_voice_room():
+    if not livekit_is_configured():
+        return jsonify(ok=False, error="Voice rooms are not configured yet."), 503
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "").strip()[:100]
+    description = (data.get("description") or "").strip()[:400]
+    kind = data.get("kind", "live")
+    visibility = data.get("visibility", "public")
+    if not 3 <= len(title) <= 100 or kind not in {"live", "group"} or visibility not in {"public", "private"}:
+        return jsonify(ok=False, error="Enter a title and valid room settings."), 400
+    room = VoiceRoom(title=title, description=description, kind=kind, visibility=visibility,
+                     room_name="f1-room-" + uuid.uuid4().hex, host_id=current_user.id)
+    db.session.add(room)
+    db.session.flush()
+    db.session.add(VoiceRoomParticipant(room_id=room.id, user_id=current_user.id, role="host", status="joined"))
+    invite_names = list(dict.fromkeys(name.strip().lstrip("@").lower() for name in (data.get("invite_usernames") or "").split(",") if name.strip()))
+    if visibility == "private":
+        if not invite_names:
+            db.session.rollback()
+            return jsonify(ok=False, error="Add at least one invited username for a private room."), 400
+        invited = db.session.scalars(select(User).where(func.lower(User.username).in_(invite_names))).all()
+        invited_by_name = {u.username.lower(): u for u in invited}
+        missing = [name for name in invite_names if name not in invited_by_name]
+        if missing:
+            db.session.rollback()
+            return jsonify(ok=False, error="Unknown username(s): " + ", ".join("@" + n for n in missing)), 400
+        for invitee in invited:
+            if invitee.id != current_user.id and not users_blocked_between(current_user.id, invitee.id):
+                db.session.add(VoiceRoomParticipant(room_id=room.id, user_id=invitee.id, role="listener", status="invited"))
+    db.session.commit()
+    return jsonify(ok=True, room_id=room.id, redirect=url_for("voice_room", room_id=room.id))
+
+
+@app.route("/voice-rooms/<int:room_id>")
+@login_required
+def voice_room(room_id):
+    room = db.session.get(VoiceRoom, room_id)
+    if not room or room.status != "live":
+        abort(404)
+    member = db.session.scalar(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room.id, VoiceRoomParticipant.user_id == current_user.id,
+        VoiceRoomParticipant.status.in_(["invited", "joined", "requested"])))
+    if room.visibility == "private" and not member and room.host_id != current_user.id:
+        abort(403)
+    if users_blocked_between(current_user.id, room.host_id):
+        abort(403)
+    return render_template("voice_room.html", student=current_user, room=room, member=member)
+
+
+@app.route("/api/voice-rooms/<int:room_id>/join", methods=["POST"])
+@login_required
+def api_join_voice_room(room_id):
+    room = db.session.get(VoiceRoom, room_id)
+    if not room or room.status != "live":
+        abort(404)
+    if room.visibility == "private" and room.host_id != current_user.id:
+        existing = db.session.scalar(select(VoiceRoomParticipant).where(
+            VoiceRoomParticipant.room_id == room.id, VoiceRoomParticipant.user_id == current_user.id,
+            VoiceRoomParticipant.status.in_(["invited", "joined", "requested"])))
+        if not existing:
+            return jsonify(ok=False, error="This is a private room."), 403
+    if users_blocked_between(current_user.id, room.host_id):
+        abort(403)
+    participant = db.session.scalar(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room.id, VoiceRoomParticipant.user_id == current_user.id))
+    if participant and participant.status == "removed":
+        return jsonify(ok=False, error="You have been removed from this room."), 403
+    if not participant:
+        participant = VoiceRoomParticipant(room_id=room.id, user_id=current_user.id, role="listener", status="joined")
+        db.session.add(participant)
+    else:
+        participant.status = "joined"
+    db.session.commit()
+    return jsonify(ok=True, role=participant.role)
+
+
+@app.route("/api/voice-rooms/<int:room_id>/request-mic", methods=["POST"])
+@login_required
+def api_request_room_mic(room_id):
+    participant = db.session.scalar(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room_id, VoiceRoomParticipant.user_id == current_user.id,
+        VoiceRoomParticipant.status == "joined"))
+    if not participant or participant.role != "listener":
+        return jsonify(ok=False, error="You cannot request a microphone in this room."), 403
+    participant.status = "requested"
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/voice-rooms/<int:room_id>/approve/<int:user_id>", methods=["POST"])
+@login_required
+def api_approve_room_speaker(room_id, user_id):
+    room = db.session.get(VoiceRoom, room_id)
+    if not room or room.host_id != current_user.id or room.status != "live":
+        abort(403)
+    participant = db.session.scalar(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room_id, VoiceRoomParticipant.user_id == user_id,
+        VoiceRoomParticipant.status == "requested"))
+    if not participant:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    if data.get("approve"):
+        participant.role = "speaker"
+        participant.status = "joined"
+    else:
+        participant.status = "joined"
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/voice-rooms/<int:room_id>/leave", methods=["POST"])
+@login_required
+def api_leave_voice_room(room_id):
+    room = db.session.get(VoiceRoom, room_id)
+    participant = db.session.scalar(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room_id, VoiceRoomParticipant.user_id == current_user.id))
+    if not room or not participant:
+        abort(404)
+    if room.host_id == current_user.id:
+        room.status = "ended"
+        room.ended_at = utcnow()
+        for p in room.participants:
+            p.status = "left"
+    else:
+        participant.status = "left"
+    db.session.commit()
+    return jsonify(ok=True, ended=room.status == "ended")
+
+
+@app.route("/api/voice-rooms/<int:room_id>/participants")
+@login_required
+def api_voice_room_participants(room_id):
+    room = db.session.get(VoiceRoom, room_id)
+    if not room or room.status != "live":
+        abort(404)
+    rows = db.session.scalars(select(VoiceRoomParticipant).where(
+        VoiceRoomParticipant.room_id == room_id,
+        VoiceRoomParticipant.status.in_(["joined", "requested"]))
+        .options(joinedload(VoiceRoomParticipant.user))).all()
+    return jsonify(ok=True, participants=[{"id": p.user_id, "username": p.user.username,
+        "name": p.user.full_name, "avatar": p.user.profile_picture, "role": p.role,
+        "status": p.status} for p in rows])
+
+
+@app.route("/api/livekit/token", methods=["POST"])
+@login_required
+def api_livekit_token():
+    if not livekit_is_configured():
+        return jsonify(ok=False, error="LiveKit credentials are not configured."), 503
+    data = request.get_json(silent=True) or {}
+    room_name = (data.get("room_name") or "").strip()
+    call_id = data.get("call_id")
+    if (not room_name and not call_id) or len(room_name) > 100:
+        return jsonify(ok=False, error="Invalid room."), 400
+    can_publish = False
+    can_admin = False
+    call_query = select(VoiceCall).where(
+        VoiceCall.status == "active",
+        or_(VoiceCall.caller_id == current_user.id, VoiceCall.recipient_id == current_user.id))
+    if call_id:
+        call_query = call_query.where(VoiceCall.id == int(call_id))
+    else:
+        call_query = call_query.where(VoiceCall.room_name == room_name)
+    call = db.session.scalar(call_query)
+    if call and not room_name:
+        room_name = call.room_name
+    if call:
+        other_id = call.recipient_id if call.caller_id == current_user.id else call.caller_id
+        if users_blocked_between(current_user.id, other_id):
+            abort(403)
+        can_publish = True
+    else:
+        room = db.session.scalar(select(VoiceRoom).where(
+            VoiceRoom.room_name == room_name, VoiceRoom.status == "live"))
+        if not room:
+            abort(404)
+        participant = db.session.scalar(select(VoiceRoomParticipant).where(
+            VoiceRoomParticipant.room_id == room.id, VoiceRoomParticipant.user_id == current_user.id,
+            VoiceRoomParticipant.status == "joined"))
+        if not participant or (room.visibility == "private" and not participant):
+            abort(403)
+        can_publish = participant.role in {"host", "speaker"}
+        can_admin = participant.role == "host"
+        if users_blocked_between(current_user.id, room.host_id):
+            abort(403)
+    return jsonify(ok=True, server_url=os.environ["LIVEKIT_URL"],
+                   token=livekit_token(room_name, current_user, can_publish, can_admin),
+                   can_publish=can_publish)
 
 
 # ==================================================
