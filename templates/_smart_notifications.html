@@ -1,0 +1,8 @@
+{# FUNAAB ONE shared smart-notification mount #}
+{% if current_user.is_authenticated %}
+<link rel="stylesheet" href="{{ url_for('static', filename='funaab-notifications.css', v='2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='funaab-personalization.css', v='1') }}">
+<div id="f1-smart-notifications" data-poll-url="{{ url_for('poll_notifications') }}" data-center-url="{{ url_for('notifications_center') }}" data-csrf="{{ csrf_token() }}" aria-hidden="true"></div>
+<script src="{{ url_for('static', filename='funaab-personalization.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='funaab-smart-notifications.js', v='2') }}" defer></script>
+{% endif %}
