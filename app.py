@@ -281,6 +281,14 @@ class User(UserMixin, db.Model):
 
 
 
+class UserPresence(db.Model):
+    """Short-lived online presence heartbeat for the campus network."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    last_seen = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+    user = db.relationship("User")
+
+
 class AIChatSession(db.Model):
     """A private FUNAAB AI conversation owned by one signed-in user."""
     id = db.Column(db.Integer, primary_key=True)
@@ -1943,6 +1951,40 @@ def digital_id_qr(username):
 def personalization_studio():
     """Samsung-inspired, browser-persisted appearance and experience controls."""
     return render_template("personalization.html", student=current_user)
+
+
+@app.route("/api/presence/heartbeat", methods=["POST"])
+@login_required
+def api_presence_heartbeat():
+    """Refresh the signed-in student's online indicator."""
+    presence = db.session.scalar(select(UserPresence).where(UserPresence.user_id == current_user.id))
+    if presence is None:
+        presence = UserPresence(user_id=current_user.id, last_seen=utcnow())
+        db.session.add(presence)
+    else:
+        presence.last_seen = utcnow()
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@app.route("/api/presence/online")
+@login_required
+def api_presence_online():
+    cutoff = utcnow() - timedelta(minutes=2)
+    hidden = blocked_user_ids_for(current_user.id)
+    query = select(UserPresence).join(User).where(
+        UserPresence.last_seen >= cutoff,
+        User.id != current_user.id,
+        User.is_suspended.is_(False),
+    ).options(joinedload(UserPresence.user)).order_by(UserPresence.last_seen.desc()).limit(12)
+    rows = [row for row in db.session.scalars(query).all() if row.user_id not in hidden and not users_blocked_between(current_user.id, row.user_id)]
+    return jsonify(ok=True, users=[{
+        "username": row.user.username,
+        "name": row.user.full_name or row.user.username,
+        "avatar": row.user.profile_picture,
+        "department": row.user.department,
+        "level": row.user.level,
+    } for row in rows[:8]])
 
 
 @app.route("/dashboard")
