@@ -32,6 +32,8 @@ from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.exceptions import RequestEntityTooLarge
+import qrcode
+from qrcode.image.svg import SvgPathImage
 
 
 # ==================================================
@@ -1852,6 +1854,45 @@ def _save_arcade_score(game_key, minimum, maximum, min_duration, max_duration, s
 def more_page():
     """Directory for secondary FUNAAB ONE tools and account destinations."""
     return render_template("more.html", student=current_user)
+
+
+@app.route("/digital-id")
+@login_required
+def digital_id():
+    """Private dashboard for the signed-in user's shareable campus identity card."""
+    public_url = url_for("public_digital_id", username=current_user.username, _external=True)
+    return render_template("digital_id.html", student=current_user, public_url=public_url)
+
+
+@app.route("/id/<string:username>")
+def public_digital_id(username):
+    """Public, deliberately limited identity card used by profile-sharing QR codes."""
+    profile_user = db.session.scalar(select(User).where(User.username == username))
+    if profile_user is None or profile_user.is_suspended:
+        abort(404)
+    if current_user.is_authenticated and users_blocked_between(current_user.id, profile_user.id):
+        abort(404)
+    return render_template("public_digital_id.html", profile_user=profile_user)
+
+
+@app.route("/id/<string:username>/qr.svg")
+def digital_id_qr(username):
+    """Generate a crisp, scannable SVG QR code for a public FUNAAB ONE ID."""
+    profile_user = db.session.scalar(select(User).where(User.username == username))
+    if profile_user is None or profile_user.is_suspended:
+        abort(404)
+    target = url_for("public_digital_id", username=profile_user.username, _external=True)
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=10, border=3)
+    qr.add_data(target)
+    qr.make(fit=True)
+    image = qr.make_image(image_factory=SvgPathImage)
+    output = io.BytesIO()
+    image.save(output)
+    from flask import Response
+    response = Response(output.getvalue(), mimetype="image/svg+xml")
+    response.headers["Cache-Control"] = "public, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.route("/personalization")
