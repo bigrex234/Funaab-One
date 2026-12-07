@@ -131,3 +131,15 @@ body.campus-map-page{margin:0;min-height:100vh;background:radial-gradient(850px 
 @media (orientation:landscape) and (max-height:600px) and (max-width:900px){
   .cm-map-stage{height:72vh;min-height:280px;max-height:440px}
 }
+
+
+/* Mobile map visibility fix: reserve a real Leaflet canvas height. */
+@media (max-width: 900px){
+  .cm-map-area{display:flex!important;flex-direction:column!important;min-width:0!important;overflow:hidden!important}
+  .cm-map-stage{position:relative!important;display:block!important;width:100%!important;height:clamp(420px,62svh,560px)!important;min-height:420px!important;max-height:560px!important;flex:0 0 auto!important;overflow:hidden!important}
+  .cm-live-map{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:420px!important;z-index:1!important}
+  .cm-map-stage .leaflet-container{width:100%!important;height:100%!important;min-height:420px!important}
+}
+@media (max-width: 380px){
+  .cm-map-stage{height:420px!important;min-height:420px!important}
+}
