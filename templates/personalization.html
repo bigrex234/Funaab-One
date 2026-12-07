@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07110f">
+  <title>Personalization Studio · FUNAAB ONE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='8') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='funaab-personalization.css', v='1') }}">
+</head>
+<body>
+<main class="fo-studio">
+  <header class="fo-studio-head">
+    <a class="fo-studio-brand" href="{{ url_for('dashboard') }}"><span class="fo-studio-mark">F1</span><span>FUNAAB ONE</span></a>
+    <a class="fo-studio-back" href="{{ url_for('more_page') }}">← Back to More</a>
+  </header>
+  <section class="fo-studio-hero">
+    <div class="fo-studio-kicker">Your space · Your style</div>
+    <h1>Personalization Studio</h1>
+    <p>Shape the way FUNAAB ONE looks and works. Pick a theme, tune your dashboard, organize navigation and create routines for different parts of your day.</p>
+  </section>
+  <div class="fo-studio-grid">
+    <div class="fo-studio-main">
+      <section class="fo-panel">
+        <h2>Themes & colours</h2><p class="fo-panel-intro">Choose a complete look, then fine-tune your accent colour.</p>
+        <div class="fo-theme-grid">
+          <button class="fo-theme" type="button" data-theme-preset="emerald"><span class="fo-theme-swatch" style="--sw1:#071b12;--sw2:#42e7a2"></span><strong>Emerald Glass</strong><small>FUNAAB signature</small></button>
+          <button class="fo-theme" type="button" data-theme-preset="amoled"><span class="fo-theme-swatch" style="--sw1:#000;--sw2:#3e5148"></span><strong>AMOLED Black</strong><small>Deep black surfaces</small></button>
+          <button class="fo-theme" type="button" data-theme-preset="light"><span class="fo-theme-swatch" style="--sw1:#fff;--sw2:#9bd9b5"></span><strong>Pure Light</strong><small>Bright and clean</small></button>
+          <button class="fo-theme" type="button" data-theme-preset="violet"><span class="fo-theme-swatch" style="--sw1:#180d27;--sw2:#b58af1"></span><strong>Violet Dream</strong><small>Creative purple</small></button>
+          <button class="fo-theme" type="button" data-theme-preset="ocean"><span class="fo-theme-swatch" style="--sw1:#041722;--sw2:#56c9ee"></span><strong>Ocean</strong><small>Cool blue tones</small></button>
+          <button class="fo-theme" type="button" data-theme-preset="midnight"><span class="fo-theme-swatch" style="--sw1:#090f25;--sw2:#879bff"></span><strong>Midnight</strong><small>Indigo night</small></button>
+        </div>
+        <div class="fo-field-grid" style="margin-top:16px">
+          <div class="fo-field"><label for="foAccent">Custom accent colour</label><input id="foAccent" type="color" data-pref="accent" value="#54f0a7"></div>
+          <div class="fo-field"><label for="foTheme">Theme mode</label><select id="foTheme" data-pref="theme"><option value="emerald">Emerald Glass</option><option value="amoled">AMOLED Black</option><option value="light">Pure Light</option><option value="violet">Violet Dream</option><option value="ocean">Ocean</option><option value="midnight">Midnight</option></select></div>
+        </div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Home screen customization</h2><p class="fo-panel-intro">Choose which dashboard sections stay visible when you open your campus feed.</p>
+        <div class="fo-option-list">
+          <label class="fo-option"><span class="fo-option-copy"><strong>Campus Stories</strong><small>Hide the stories rail from your dashboard</small></span><input type="checkbox" data-pref="hideStories"></label>
+          <label class="fo-option"><span class="fo-option-copy"><strong>Post composer</strong><small>Hide the create-post panel when you prefer reading</small></span><input type="checkbox" data-pref="hideComposer"></label>
+        </div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Navigation customization</h2><p class="fo-panel-intro">Choose which shortcuts appear in your sidebar and mobile dock. Campus Feed and More always remain accessible.</p>
+        <div class="fo-option-list">
+          <label class="fo-option"><span class="fo-option-copy"><strong>Smart Search</strong><small>Show search shortcut</small></span><input type="checkbox" data-nav-path="/search" checked></label>
+          <label class="fo-option"><span class="fo-option-copy"><strong>Marketplace</strong><small>Show marketplace shortcut</small></span><input type="checkbox" data-nav-path="/marketplace" checked></label>
+          <label class="fo-option"><span class="fo-option-copy"><strong>Academic Materials</strong><small>Show academic shortcut</small></span><input type="checkbox" data-nav-path="/academics" checked></label>
+          <label class="fo-option"><span class="fo-option-copy"><strong>Messages</strong><small>Show messages shortcut</small></span><input type="checkbox" data-nav-path="/messages" checked></label>
+          <label class="fo-option"><span class="fo-option-copy"><strong>Notifications</strong><small>Show notifications shortcut</small></span><input type="checkbox" data-nav-path="/notifications" checked></label>
+        </div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Modes & routines</h2><p class="fo-panel-intro">Choose a mode manually or enable simple time-based routines. Routines are evaluated when you open or return to the app.</p>
+        <div class="fo-field" style="margin-bottom:15px"><label for="foMode">Current mode</label><select id="foMode" data-pref="mode"><option value="standard">Standard</option><option value="study">Study focus</option><option value="minimal">Minimal</option><option value="weekend">Weekend</option></select></div>
+        <div class="fo-routine-grid">
+          <div class="fo-routine"><label><input type="checkbox" data-routine="study"> Study Mode</label><small>Weekdays, 8:00–17:00. Prioritizes a quieter dashboard.</small></div>
+          <div class="fo-routine"><label><input type="checkbox" data-routine="night"> Night Mode</label><small>21:00–07:00. Switches to your selected dark theme.</small></div>
+          <div class="fo-routine"><label><input type="checkbox" data-routine="weekend"> Weekend Mode</label><small>Saturday and Sunday. Applies your weekend experience.</small></div>
+        </div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Profile customization</h2><p class="fo-panel-intro">Choose a local profile avatar treatment. This changes how your profile appears on this device, not your uploaded profile photo.</p>
+        <div class="fo-field-grid">
+          <div class="fo-field"><label for="foFrame">Avatar frame</label><select id="foFrame" data-pref="profileFrame"><option value="glow">Emerald glow</option><option value="ring">Accent ring</option><option value="none">No frame</option></select></div>
+          <div class="fo-field"><label for="foRadius">Card shape</label><select id="foRadius" data-pref="radius"><option value="round">Rounded</option><option value="soft">Soft corners</option><option value="sharp">Square corners</option></select></div>
+        </div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Display & typography</h2><p class="fo-panel-intro">Tune text style, spacing and motion to your preference.</p>
+        <div class="fo-field-grid">
+          <div class="fo-field"><label for="foFont">Font style</label><select id="foFont" data-pref="font"><option value="system">System</option><option value="rounded">Rounded</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></div>
+          <div class="fo-field"><label for="foDensity">Interface density</label><select id="foDensity" data-pref="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></div>
+        </div>
+        <div class="fo-option-list" style="margin-top:12px"><label class="fo-option"><span class="fo-option-copy"><strong>Reduce motion</strong><small>Limit decorative animations and transitions</small></span><input type="checkbox" data-pref="reducedMotion"></label></div>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Notification preferences</h2><p class="fo-panel-intro">Control smart pop-up alerts and optionally enable browser-level notifications on supported devices.</p>
+        <div class="fo-option-list"><label class="fo-option"><span class="fo-option-copy"><strong>Quiet notifications</strong><small>Pause in-app smart notification pop-ups</small></span><input type="checkbox" data-pref="quietNotifications"></label></div>
+        <div class="fo-studio-actions" style="margin-top:12px"><button type="button" data-enable-browser-alerts>Enable desktop alerts</button></div>
+        <p class="fo-studio-note">Browser alerts require permission from your browser. Notification settings here do not change email or account-level delivery preferences.</p>
+      </section>
+
+      <section class="fo-panel">
+        <h2>Your preferences</h2><p class="fo-panel-intro">Settings are saved locally in this browser. Export them to move your setup to another device.</p>
+        <div class="fo-studio-actions">
+          <button type="button" data-export-preferences>Export settings</button>
+          <label>Import settings<input type="file" accept="application/json,.json" data-import-preferences hidden></label>
+          <button class="fo-reset" type="button" data-reset-preferences>Reset all</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="fo-preview" data-fo-preview>
+      <div class="fo-preview-head"><span>Live preview</span><span class="fo-preview-live">● LIVE</span></div>
+      <div class="fo-preview-screen">
+        <div class="fo-preview-top"><span class="fo-preview-logo">F1</span><span>FUNAAB ONE</span><span class="fo-preview-pill"></span></div>
+        <div class="fo-preview-greeting">Good to see you.</div><div class="fo-preview-muted">Your campus, your way.</div>
+        <div class="fo-preview-card"><div class="fo-preview-muted">CAMPUS FEED</div><div class="fo-preview-line"></div><div class="fo-preview-line short"></div><span class="fo-preview-cta">Explore campus</span></div>
+        <div class="fo-preview-card"><div class="fo-preview-muted">YOUR SPACE</div><div class="fo-preview-line"></div><div class="fo-preview-line short"></div></div>
+      </div>
+      <p class="fo-studio-note">Changes apply instantly to supported parts of FUNAAB ONE on this device. Some page-specific elements may retain their original styling.</p>
+    </aside>
+  </div>
+</main>
+{% include '_smart_notifications.html' %}
+</body>
+</html>
