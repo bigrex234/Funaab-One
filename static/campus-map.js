@@ -25,7 +25,7 @@
   function initMap(){
     map=L.map("liveMap",{zoomControl:false,preferCanvas:true,scrollWheelZoom:true}).setView([7.2295,3.4380],16);
     L.control.zoom({position:"bottomright"}).addTo(map);
-    streetLayer=L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",{maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
+    streetLayer=L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5m8j_1_29e7d6a9a4899dafa82f7eeb",{maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
     satelliteLayer=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles &copy; Esri"});
     activeLayer=streetLayer.addTo(map);
     map.whenReady(()=>{
