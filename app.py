@@ -2097,7 +2097,7 @@ def dashboard():
             .selectinload(PollOption.votes),
     )
     posts = db.session.scalars(
-        post_query.order_by(Post.created_at.desc()).limit(100)
+        post_query.order_by(Post.created_at.desc()).limit(50)
     ).all()
 
     # Lightweight per-user feed ranking. This uses existing relationships only;
@@ -2188,7 +2188,7 @@ def dashboard():
     active_stories = db.session.scalars(
         select(Story).options(joinedload(Story.author))
         .where(Story.expires_at > now_utc)
-        .order_by(Story.created_at.desc()).limit(150)
+        .order_by(Story.created_at.desc()).limit(80)
     ).all()
     stories_by_user = {}
     for story in active_stories:
