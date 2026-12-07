@@ -1907,6 +1907,96 @@ def more_page():
     return render_template("more.html", student=current_user)
 
 
+
+@app.route("/weekly-wrapped")
+@login_required
+def weekly_wrapped():
+    """A private, live weekly recap based on activity already stored by FUNAAB ONE."""
+    now = datetime.utcnow()
+    week_start = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    week_end = week_start + timedelta(days=7)
+    user_id = current_user.id
+
+    posts_created = Post.query.filter(Post.user_id == user_id, Post.created_at >= week_start, Post.created_at < week_end).count()
+    stories_created = Story.query.filter(Story.user_id == user_id, Story.created_at >= week_start, Story.created_at < week_end).count()
+    comments_written = Comment.query.filter(Comment.user_id == user_id, Comment.created_at >= week_start, Comment.created_at < week_end).count()
+    messages_sent = Message.query.filter(Message.sender_id == user_id, Message.created_at >= week_start, Message.created_at < week_end).count()
+    likes_received = PostLike.query.join(Post, Post.id == PostLike.post_id).filter(
+        Post.user_id == user_id, PostLike.created_at >= week_start, PostLike.created_at < week_end
+    ).count()
+    comments_received = Comment.query.join(Post, Post.id == Comment.post_id).filter(
+        Post.user_id == user_id, Comment.user_id != user_id,
+        Comment.created_at >= week_start, Comment.created_at < week_end
+    ).count()
+    new_followers = Follow.query.filter(Follow.followed_id == user_id, Follow.created_at >= week_start, Follow.created_at < week_end).count()
+    communities_joined = CommunityMember.query.filter(CommunityMember.user_id == user_id, CommunityMember.joined_at >= week_start, CommunityMember.joined_at < week_end).count()
+    posts_saved = Bookmark.query.filter(Bookmark.user_id == user_id, Bookmark.created_at >= week_start, Bookmark.created_at < week_end).count()
+
+    # Aggregate daily activity in four grouped queries instead of issuing one query per day.
+    daily_totals = {}
+    activity_sources = (
+        (Post, Post.user_id),
+        (Story, Story.user_id),
+        (Comment, Comment.user_id),
+        (Message, Message.sender_id),
+    )
+    for model, owner_column in activity_sources:
+        rows = db.session.query(db.func.date(model.created_at), db.func.count(model.id)).filter(
+            owner_column == user_id,
+            model.created_at >= week_start,
+            model.created_at < week_end,
+        ).group_by(db.func.date(model.created_at)).all()
+        for day_key, amount in rows:
+            key = day_key.isoformat() if hasattr(day_key, "isoformat") else str(day_key)
+            daily_totals[key] = daily_totals.get(key, 0) + int(amount)
+    daily = []
+    for offset in range(7):
+        day_start = week_start + timedelta(days=offset)
+        daily.append({
+            "label": day_start.strftime("%a"),
+            "count": daily_totals.get(day_start.strftime("%Y-%m-%d"), 0),
+        })
+
+    total_activity = posts_created + stories_created + comments_written + messages_sent
+    total_engagement = likes_received + comments_received
+    if total_activity == 0 and total_engagement == 0:
+        headline = "Your week is just getting started."
+        note = "Your recap will fill in as you post, connect and explore FUNAAB ONE."
+    elif total_activity >= 20:
+        headline = "You made serious moves this week."
+        note = "You were active across your campus community. Keep that momentum going."
+    elif total_engagement >= 10:
+        headline = "Your contributions got noticed."
+        note = "People interacted with what you shared this week."
+    else:
+        headline = "A little more connected every day."
+        note = "Here's a snapshot of the moments you made on FUNAAB ONE."
+
+    return render_template(
+        "weekly_wrapped.html",
+        student=current_user,
+        week_start=week_start,
+        week_end=week_end - timedelta(days=1),
+        is_current_week=(now < week_end),
+        stats={
+            "posts": posts_created,
+            "stories": stories_created,
+            "comments": comments_written,
+            "messages": messages_sent,
+            "likes_received": likes_received,
+            "comments_received": comments_received,
+            "new_followers": new_followers,
+            "communities": communities_joined,
+            "saved": posts_saved,
+            "activity": total_activity,
+            "engagement": total_engagement,
+        },
+        daily=daily,
+        headline=headline,
+        note=note,
+    )
+
+
 @app.route("/digital-id")
 @login_required
 def digital_id():
