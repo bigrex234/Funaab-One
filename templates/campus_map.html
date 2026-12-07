@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#07110f">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>Campus Map · FUNAAB ONE</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='9') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{{ url_for('static', filename='campus-map.css', v='1') }}">
+</head>
+<body class="campus-map-page">
+  <main class="cm-shell">
+    <header class="cm-top">
+      <a class="cm-brand" href="{{ url_for('dashboard') }}"><span class="cm-mark">F1</span><span><b>FUNAAB ONE</b><small>Campus Map</small></span></a>
+      <a class="cm-back" href="{{ url_for('more_page') }}">← More</a>
+    </header>
+
+    <section class="cm-hero">
+      <div>
+        <div class="cm-eyebrow">YOUR CAMPUS, WITHIN REACH</div>
+        <h1>Find your way around <em>FUNAAB.</em></h1>
+        <p>Explore campus, discover places and share your location with people you trust.</p>
+      </div>
+      <div class="cm-hero-mark">⌖</div>
+    </section>
+
+    <section class="cm-layout">
+      <aside class="cm-sidebar">
+        <label class="cm-search">
+          <span>⌕</span>
+          <input id="placeSearch" type="search" placeholder="Search buildings, hostels, facilities…" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+        <div class="cm-categories" id="categories">
+          <button class="active" data-category="all">All places</button>
+          <button data-category="academic">Academic</button>
+          <button data-category="hostel">Hostels</button>
+          <button data-category="facility">Facilities</button>
+          <button data-category="landmark">Landmarks</button>
+        </div>
+        <div class="cm-list-head"><b>Campus directory</b><span id="placeCount">0 places</span></div>
+        <div class="cm-place-list" id="placeList" aria-live="polite"></div>
+        <div class="cm-data-note">Place names are transcribed from the FUNAAB Map Guide. Individual GPS pins are being verified; unverified places are not plotted at invented coordinates.</div>
+      </aside>
+
+      <section class="cm-map-panel">
+        <div class="cm-map-toolbar">
+          <div class="cm-map-modes" role="group" aria-label="Map view">
+            <button class="active" data-view="street">Street</button>
+            <button data-view="satellite">Satellite</button>
+            <button data-view="illustrated">Illustrated</button>
+          </div>
+          <div class="cm-map-tools">
+            <button id="locateMe" class="cm-tool">◎ <span>My location</span></button>
+            <button id="pickDestination" class="cm-tool">↗ <span>Pick destination</span></button>
+          </div>
+        </div>
+        <div id="liveMap" class="cm-live-map" aria-label="Interactive FUNAAB campus map"></div>
+        <div id="illustratedView" class="cm-illustrated" hidden>
+          <img src="{{ url_for('static', filename='funaab-campus-map-guide.jpg') }}" alt="Original FUNAAB Map Guide showing campus roads, hostels, academic buildings and facilities" loading="lazy">
+          <p>Original illustrated guide · Rough location reference, not a GPS-accurate map</p>
+        </div>
+        <div class="cm-map-footer"><span id="mapStatus">Live map · FUNAAB, Alabata</span><span>Map data © OpenStreetMap contributors</span></div>
+      </section>
+    </section>
+
+    <section class="cm-bottom-grid">
+      <article class="cm-card cm-directions">
+        <div class="cm-card-icon">↗</div>
+        <div class="cm-card-copy">
+          <h2>Walking directions</h2>
+          <p>Allow location access, then choose “Pick destination” and tap a point on the live map. A walking route will be drawn when routing data is available.</p>
+          <div id="routeStatus" class="cm-inline-status">Your location stays on this device unless you choose to share it.</div>
+        </div>
+      </article>
+      <article class="cm-card cm-sharing">
+        <div class="cm-card-top">
+          <div><div class="cm-eyebrow">OPT-IN LOCATION SHARING</div><h2>Share with a friend</h2></div>
+          <span class="cm-private">Private by default</span>
+        </div>
+        <p class="cm-muted">Share your live location with a student you follow or who follows you. Sharing automatically expires after 30 minutes, and you can stop it at any time.</p>
+        <div class="cm-share-form">
+          <span>@</span><input id="shareUsername" maxlength="30" placeholder="Student username">
+          <button id="startSharing">Start sharing</button>
+        </div>
+        <div class="cm-share-actions"><button id="stopSharing" class="cm-secondary">Stop all sharing</button><span id="shareStatus" role="status">Not sharing your location.</span></div>
+        <div class="cm-friends"><b>Friends sharing with you</b><div id="incomingShares" class="cm-share-list"><span class="cm-empty">No active location shares.</span></div></div>
+        <div class="cm-friends"><b>Your active shares</b><div id="outgoingShares" class="cm-share-list"><span class="cm-empty">You aren't sharing with anyone.</span></div></div>
+      </article>
+    </section>
+    <footer class="cm-foot">FUNAAB ONE Campus Map · Location sharing is optional and visible only to the selected recipient.</footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="{{ url_for('static', filename='campus-map.js', v='1') }}" defer></script>
+  {% include '_smart_notifications.html' %}
+</body>
+</html>
