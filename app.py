@@ -289,6 +289,25 @@ class UserPresence(db.Model):
     user = db.relationship("User")
 
 
+class CampusLocationShare(db.Model):
+    """Short-lived, explicitly shared location visible only to its chosen recipient."""
+    __table_args__ = (
+        db.UniqueConstraint("sharer_id", "viewer_id", name="unique_campus_location_share"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    sharer_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    viewer_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    accuracy = db.Column(db.Float, nullable=True)
+    active = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    sharer = db.relationship("User", foreign_keys=[sharer_id])
+    viewer = db.relationship("User", foreign_keys=[viewer_id])
+
+
 class AIChatSession(db.Model):
     """A private FUNAAB AI conversation owned by one signed-in user."""
     id = db.Column(db.Integer, primary_key=True)
@@ -1906,6 +1925,159 @@ def more_page():
     """Directory for secondary FUNAAB ONE tools and account destinations."""
     return render_template("more.html", student=current_user)
 
+
+
+@app.route("/campus-map")
+@login_required
+def campus_map():
+    return render_template("campus_map.html", student=current_user)
+
+
+@app.route("/api/campus-map/share/start", methods=["POST"])
+@login_required
+def campus_map_share_start():
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username", "")).strip().lstrip("@")[:30]
+    recipient = db.session.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    if not recipient or recipient.id == current_user.id:
+        return jsonify(ok=False, error="Enter a valid student's username."), 400
+    if recipient.is_suspended or users_blocked_between(current_user.id, recipient.id):
+        return jsonify(ok=False, error="Location sharing isn't available with this account."), 403
+    follows = db.session.scalar(select(Follow.id).where(or_(
+        (Follow.follower_id == current_user.id) & (Follow.followed_id == recipient.id),
+        (Follow.follower_id == recipient.id) & (Follow.followed_id == current_user.id),
+    )).limit(1))
+    if not follows:
+        return jsonify(ok=False, error="You can share your location with a student you follow or who follows you."), 403
+    now = utcnow()
+    share = db.session.scalar(select(CampusLocationShare).where(
+        CampusLocationShare.sharer_id == current_user.id,
+        CampusLocationShare.viewer_id == recipient.id,
+    ))
+    if share is None:
+        share = CampusLocationShare(sharer_id=current_user.id, viewer_id=recipient.id)
+        db.session.add(share)
+    share.active = True
+    share.latitude = None
+    share.longitude = None
+    share.accuracy = None
+    share.updated_at = now
+    share.expires_at = now + timedelta(minutes=30)
+    db.session.commit()
+    return jsonify(ok=True, message=f"Location sharing started with @{recipient.username}.", expires_in=1800)
+
+
+@app.route("/api/campus-map/share/update", methods=["POST"])
+@login_required
+def campus_map_share_update():
+    payload = request.get_json(silent=True) or {}
+    try:
+        lat, lng = float(payload.get("latitude")), float(payload.get("longitude"))
+        accuracy = float(payload.get("accuracy", 0) or 0)
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Invalid location coordinates."), 400
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180 and 0 <= accuracy <= 100000):
+        return jsonify(ok=False, error="Location coordinates are outside valid ranges."), 400
+    now = utcnow()
+    shares = db.session.scalars(select(CampusLocationShare).where(
+        CampusLocationShare.sharer_id == current_user.id,
+        CampusLocationShare.active.is_(True),
+        CampusLocationShare.expires_at > now,
+    )).all()
+    shares = [share for share in shares if not users_blocked_between(current_user.id, share.viewer_id)]
+    if not shares:
+        return jsonify(ok=False, error="Start sharing with a student first."), 404
+    for share in shares:
+        share.latitude = round(lat, 6)
+        share.longitude = round(lng, 6)
+        share.accuracy = min(accuracy, 100000)
+        share.updated_at = now
+        share.expires_at = now + timedelta(minutes=30)
+    db.session.commit()
+    return jsonify(ok=True, updated=len(shares))
+
+
+@app.route("/api/campus-map/share/stop", methods=["POST"])
+@login_required
+def campus_map_share_stop():
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username", "")).strip().lstrip("@")[:30]
+    query = select(CampusLocationShare).where(
+        CampusLocationShare.sharer_id == current_user.id,
+        CampusLocationShare.active.is_(True),
+    )
+    if username:
+        query = query.join(User, User.id == CampusLocationShare.viewer_id).where(func.lower(User.username) == username.lower())
+    shares = db.session.scalars(query).all()
+    for share in shares:
+        share.active = False
+        share.latitude = None
+        share.longitude = None
+        share.accuracy = None
+    db.session.commit()
+    return jsonify(ok=True, stopped=len(shares))
+
+
+@app.route("/api/campus-map/shares")
+@login_required
+def campus_map_shares():
+    now = utcnow()
+    stale_before = now - timedelta(seconds=90)
+    expired_rows = db.session.scalars(select(CampusLocationShare).where(
+        CampusLocationShare.active.is_(True),
+        CampusLocationShare.expires_at <= now,
+    )).all()
+    for expired in expired_rows:
+        expired.active = False
+        expired.latitude = None
+        expired.longitude = None
+        expired.accuracy = None
+    stale_rows = db.session.scalars(select(CampusLocationShare).where(
+        CampusLocationShare.active.is_(True),
+        CampusLocationShare.updated_at < stale_before,
+    )).all()
+    for stale in stale_rows:
+        stale.active = False
+        stale.latitude = None
+        stale.longitude = None
+        stale.accuracy = None
+    if stale_rows or expired_rows:
+        db.session.commit()
+    rows = db.session.scalars(select(CampusLocationShare).where(
+        CampusLocationShare.viewer_id == current_user.id,
+        CampusLocationShare.active.is_(True),
+        CampusLocationShare.expires_at > now,
+        CampusLocationShare.updated_at >= stale_before,
+        CampusLocationShare.latitude.is_not(None),
+        CampusLocationShare.longitude.is_not(None),
+    ).options(joinedload(CampusLocationShare.sharer)).order_by(CampusLocationShare.updated_at.desc()).limit(30)).all()
+    hidden = blocked_user_ids_for(current_user.id)
+    visible = []
+    for row in rows:
+        if row.sharer_id in hidden or users_blocked_between(current_user.id, row.sharer_id):
+            continue
+        visible.append({
+            "username": row.sharer.username,
+            "name": row.sharer.full_name or row.sharer.username,
+            "avatar": row.sharer.profile_picture,
+            "latitude": row.latitude,
+            "longitude": row.longitude,
+            "accuracy": row.accuracy,
+            "updated_at": row.updated_at.isoformat() + "Z",
+            "expires_at": row.expires_at.isoformat() + "Z",
+        })
+    outgoing = db.session.scalars(select(CampusLocationShare).where(
+        CampusLocationShare.sharer_id == current_user.id,
+        CampusLocationShare.active.is_(True),
+        CampusLocationShare.expires_at > now,
+    ).options(joinedload(CampusLocationShare.viewer)).limit(30)).all()
+    outgoing_visible = [row for row in outgoing if not users_blocked_between(current_user.id, row.viewer_id)]
+    return jsonify(ok=True, incoming=visible, outgoing=[{
+        "username": row.viewer.username,
+        "name": row.viewer.full_name or row.viewer.username,
+        "has_location": row.latitude is not None,
+        "expires_at": row.expires_at.isoformat() + "Z",
+    } for row in outgoing_visible])
 
 
 @app.route("/weekly-wrapped")
