@@ -9,6 +9,15 @@ venv/
 .env.*
 !.env.example
 
+# Node and Android builds
+node_modules/
+.gradle/
+android/.gradle/
+android/app/build/
+android/build/
+*.jks
+*.keystore
+
 # Local databases and uploaded files
 instance/*.db
 instance/*.sqlite

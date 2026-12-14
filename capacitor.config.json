@@ -1,0 +1,16 @@
+{
+  "appId": "com.funaabone.app",
+  "appName": "FUNAAB ONE",
+  "webDir": "www",
+  "server": {
+    "url": "https://funaab-one.vercel.app/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "backgroundColor": "#090b16",
+    "overScrollMode": "never"
+  }
+}

@@ -11,6 +11,28 @@
 - **Media storage:** Cloudinary
 - **Real-time audio:** LiveKit
 
+---
+
+## Android app
+
+The Android wrapper uses [Capacitor](https://capacitorjs.com/) to open the live FUNAAB ONE Vercel deployment inside an Android app:
+
+- **Android package:** `com.funaabone.app`
+- **App name:** `FUNAAB ONE`
+- **Live URL:** `https://funaab-one.vercel.app/`
+- **Backend:** All API requests, environment variables, database access, uploads, and real-time services remain hosted on Vercel.
+
+Build the debug APK from a machine with Node.js and Android Studio:
+
+```bash
+npm install
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
 > **Project status note:** This README documents features found in the inspected FUNAAB ONE project package. Some capabilities are available in the current codebase but depend on external service credentials or deployment configuration. A separate roadmap section lists ideas discussed for future development; those ideas should not be interpreted as already implemented.
 
 ---
