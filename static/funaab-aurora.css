@@ -1,0 +1,455 @@
+/* FUNAAB ONE · Midnight Aurora UI
+   Apple-inspired, visual-only theme layer for every public and signed-in page. */
+
+:root {
+  --au-bg: #090b16;
+  --au-bg-deep: #050711;
+  --au-surface: rgba(20, 24, 43, .78);
+  --au-surface-strong: rgba(27, 31, 54, .94);
+  --au-surface-soft: rgba(255, 255, 255, .055);
+  --au-text: #f7f8ff;
+  --au-muted: #aaaeca;
+  --au-accent: #8b7cff;
+  --au-accent-2: #54d8ff;
+  --au-accent-3: #ff79c6;
+  --au-line: rgba(210, 215, 255, .12);
+  --au-line-strong: rgba(210, 215, 255, .20);
+  --au-success: #67e8b6;
+  --au-danger: #ff829e;
+  --au-shadow: 0 22px 70px rgba(0, 0, 0, .38);
+  --au-radius-sm: 12px;
+  --au-radius-md: 18px;
+  --au-radius-lg: 24px;
+  --au-radius-xl: 32px;
+  --au-ease: cubic-bezier(.22, 1, .36, 1);
+  --au-spring: cubic-bezier(.34, 1.56, .64, 1);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --au-bg: #f1f4ff;
+  --au-bg-deep: #e6ebff;
+  --au-surface: rgba(255, 255, 255, .82);
+  --au-surface-strong: rgba(255, 255, 255, .96);
+  --au-surface-soft: rgba(91, 88, 180, .055);
+  --au-text: #17182d;
+  --au-muted: #676983;
+  --au-accent: #6557d9;
+  --au-accent-2: #167ca3;
+  --au-accent-3: #bb397f;
+  --au-line: rgba(55, 53, 123, .13);
+  --au-line-strong: rgba(55, 53, 123, .22);
+  --au-success: #168d68;
+  --au-danger: #bd3659;
+  --au-shadow: 0 20px 60px rgba(53, 58, 120, .12);
+  color-scheme: light;
+}
+
+[data-theme="red"] {
+  --au-accent: #ff6d96;
+  --au-accent-2: #ffb86b;
+  --au-accent-3: #b88cff;
+}
+
+[data-theme="blue"] {
+  --au-accent: #67b7ff;
+  --au-accent-2: #66e3ff;
+  --au-accent-3: #b39cff;
+}
+
+[data-theme="orange"] {
+  --au-accent: #ff9d66;
+  --au-accent-2: #ffd36a;
+  --au-accent-3: #ff78c9;
+}
+
+[data-theme="violet"] {
+  --au-accent: #a996ff;
+  --au-accent-2: #68d6ff;
+  --au-accent-3: #f18ad0;
+}
+
+[data-theme="pink"] {
+  --au-accent: #ff72b6;
+  --au-accent-2: #c59cff;
+  --au-accent-3: #66dcff;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--au-bg) !important;
+  color: var(--au-text) !important;
+}
+
+body {
+  isolation: isolate;
+  background-image:
+    radial-gradient(900px 600px at 12% -12%, rgba(139, 124, 255, .22), transparent 58%),
+    radial-gradient(760px 560px at 88% 8%, rgba(84, 216, 255, .12), transparent 54%),
+    radial-gradient(700px 520px at 55% 110%, rgba(255, 121, 198, .10), transparent 60%) !important;
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255, 255, 255, .018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .38), transparent 72%);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--au-accent) 38%, transparent) !important;
+  color: var(--au-text) !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--au-accent) 55%, transparent) transparent;
+}
+
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--au-accent) !important;
+  outline-offset: 3px;
+}
+
+:where(.header, .topbar, .navbar, .topline) {
+  background: color-mix(in srgb, var(--au-bg-deep) 72%, transparent) !important;
+  border: 1px solid var(--au-line) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 var(--au-radius-lg) var(--au-radius-lg) !important;
+  box-shadow:
+    0 14px 46px rgba(0, 0, 0, .18),
+    inset 0 -1px 0 rgba(255, 255, 255, .055) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
+  backdrop-filter: blur(28px) saturate(170%) !important;
+}
+
+:where(.sidebar) {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 25%),
+    color-mix(in srgb, var(--au-bg-deep) 88%, transparent) !important;
+  border-right: 1px solid var(--au-line) !important;
+  box-shadow: 16px 0 55px rgba(0, 0, 0, .22) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(170%) !important;
+  backdrop-filter: blur(30px) saturate(170%) !important;
+}
+
+:where(.card, .panel, .post, .post-card, .glass-panel,
+       .marketplace-card, .product-card, .listing-card,
+       .community-card, .conversation-card, .message-card,
+       .event-card, .notification-card, .material-card,
+       .item, .empty, .empty-state, .hero-card, .auth-card,
+       .form-card, .section-card, .result-card, .report-card,
+       .settings-card, .profile-card, .preview, .preview-hero,
+       .preview-stat, .preview-post, .highlight, .feature,
+       .about-visual, .about-pill, .developer-card, .cta-box,
+       .stat, .stats, .stories-panel, .welcome-panel,
+       .feed-live-banner, .composer, .modal-content, .modal-card,
+       .dropdown-menu, .search-panel, .filter-bar, .tab-bar,
+       .post-tabs, .tabs) {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .018)),
+    var(--au-surface) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: var(--au-radius-lg) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    var(--au-shadow) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(155%) !important;
+  backdrop-filter: blur(24px) saturate(155%) !important;
+}
+
+[data-theme="light"] :where(.card, .panel, .post, .post-card, .glass-panel,
+       .marketplace-card, .product-card, .listing-card, .community-card,
+       .conversation-card, .message-card, .event-card, .notification-card,
+       .material-card, .item, .empty-state, .hero-card, .auth-card,
+       .form-card, .section-card, .result-card, .report-card,
+       .settings-card, .profile-card, .preview, .preview-hero,
+       .preview-stat, .preview-post, .highlight, .feature, .about-visual,
+       .about-pill, .developer-card, .cta-box, .stat, .stats,
+       .stories-panel, .welcome-panel, .feed-live-banner, .composer,
+       .modal-content, .modal-card, .dropdown-menu, .search-panel,
+       .filter-bar, .tab-bar, .post-tabs, .tabs) {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .68)),
+    var(--au-surface) !important;
+  color: var(--au-text) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 18px 48px rgba(63, 67, 138, .10) !important;
+}
+
+:where(.card, .panel, .post, .post-card, .glass-panel,
+       .marketplace-card, .product-card, .listing-card,
+       .community-card, .conversation-card, .event-card,
+       .notification-card, .material-card, .profile-card,
+       .feature, .developer-card, .stat) {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform .38s var(--au-ease),
+    border-color .28s ease,
+    box-shadow .38s var(--au-ease),
+    background .28s ease;
+}
+
+:where(.card, .panel, .post, .post-card, .glass-panel,
+       .marketplace-card, .product-card, .listing-card,
+       .community-card, .conversation-card, .event-card,
+       .notification-card, .material-card, .profile-card,
+       .feature, .developer-card, .stat):hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--au-accent) 38%, var(--au-line)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .11),
+    0 26px 70px rgba(0, 0, 0, .30),
+    0 0 38px color-mix(in srgb, var(--au-accent) 9%, transparent) !important;
+}
+
+:where(.btn, .button, button, input[type="submit"], input[type="button"]) {
+  min-height: 44px;
+  border: 1px solid var(--au-line) !important;
+  border-radius: var(--au-radius-sm) !important;
+  font-weight: 750;
+  letter-spacing: -.01em;
+  transition:
+    transform .22s var(--au-spring),
+    filter .20s ease,
+    border-color .20s ease,
+    background .20s ease,
+    box-shadow .20s ease;
+}
+
+:where(.btn, .button, button, input[type="submit"], input[type="button"]):hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--au-accent) 55%, var(--au-line)) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .20) !important;
+}
+
+:where(.btn, .button, button, input[type="submit"], input[type="button"]):active {
+  transform: scale(.97) !important;
+}
+
+:where(.btn-primary, .button-primary, .primary-button,
+       .btn.primary, button.primary, [type="submit"],
+       .btn-success, .success-button) {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--au-accent-2) 92%, white),
+      var(--au-accent) 52%,
+      color-mix(in srgb, var(--au-accent-3) 78%, var(--au-accent))) !important;
+  color: #090b16 !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .58),
+    0 12px 32px color-mix(in srgb, var(--au-accent) 24%, transparent) !important;
+}
+
+[data-theme="light"] :where(.btn-primary, .button-primary, .primary-button,
+       .btn.primary, button.primary, [type="submit"],
+       .btn-success, .success-button) {
+  color: #ffffff !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .12);
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+       textarea, select, .field, .form-control, .search-input) {
+  min-height: 46px;
+  background: var(--au-surface-soft) !important;
+  color: var(--au-text) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: var(--au-radius-sm) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035) !important;
+  transition:
+    border-color .20s ease,
+    box-shadow .20s ease,
+    background .20s ease;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+       textarea, select):focus {
+  background: color-mix(in srgb, var(--au-surface-strong) 92%, var(--au-accent)) !important;
+  border-color: color-mix(in srgb, var(--au-accent) 72%, var(--au-line)) !important;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--au-accent) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+}
+
+:where(.brand-mark, .logo-mark, .logo, .avatar, .mini-avatar,
+       .profile-avatar, .highlight-icon, .feature-icon,
+       .empty-icon, .story-avatar-wrap, .story-viewer-avatar) {
+  border: 1px solid var(--au-line) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    0 10px 28px rgba(0, 0, 0, .16) !important;
+}
+
+:where(.brand-mark, .logo-mark, .logo) {
+  background:
+    linear-gradient(135deg, var(--au-accent-2), var(--au-accent) 55%, var(--au-accent-3)) !important;
+  color: #090b16 !important;
+}
+
+:where(.eyebrow, .kicker, .badge, .chip, .tag, .pill) {
+  border: 1px solid var(--au-line) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--au-accent) 9%, transparent) !important;
+}
+
+:where(.status-dot, .online-dot, .presence-dot, .unread-dot,
+       .stories-live-dot) {
+  background: var(--au-success) !important;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--au-success) 12%, transparent),
+    0 0 16px color-mix(in srgb, var(--au-success) 32%, transparent) !important;
+}
+
+:where(.muted, .subtitle, .section-intro, .hero-copy,
+       .preview-label, .footer-copy, .copyright) {
+  color: var(--au-muted) !important;
+}
+
+:where(h1, h2, h3, .brand, .section-title) {
+  color: var(--au-text) !important;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+:where(.post-media, .media, .preview, .about-visual,
+       .marketplace-card img, .listing-card img,
+       .community-card img, .profile-cover, .cover) {
+  border-radius: var(--au-radius-md) !important;
+  overflow: hidden;
+}
+
+:where(.post-media img, .media img, .post-media video,
+       .media video, .preview img) {
+  transition: transform .7s var(--au-ease);
+}
+
+:where(.post-media:hover img, .media:hover img,
+       .preview:hover img) {
+  transform: scale(1.018);
+}
+
+:where(.dock) {
+  background: color-mix(in srgb, var(--au-bg-deep) 78%, transparent) !important;
+  border: 1px solid var(--au-line-strong) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    0 18px 55px rgba(0, 0, 0, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+  backdrop-filter: blur(26px) saturate(180%) !important;
+}
+
+:where(.dock a) {
+  border-radius: 14px !important;
+}
+
+:where(.dock a.active, .sidebar .nav a.active) {
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--au-accent) 16%, transparent),
+      color-mix(in srgb, var(--au-accent-2) 8%, transparent)) !important;
+  color: var(--au-accent-2) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--au-accent) 16%, transparent);
+}
+
+:where(.modal, .overlay, .story-modal) {
+  background: rgba(5, 7, 17, .72) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+}
+
+@media (max-width: 960px) {
+  :where(.container, .main-container, .page-container, .shell) {
+    width: min(100% - 32px, 760px);
+  }
+
+  :where(.layout, .page-grid, .content-grid, .profile-layout,
+         .about-grid, .hero-grid, .features-grid) {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background-image:
+      radial-gradient(520px 420px at 5% -8%, rgba(139, 124, 255, .18), transparent 58%),
+      radial-gradient(480px 360px at 100% 12%, rgba(84, 216, 255, .10), transparent 58%) !important;
+  }
+
+  body::before {
+    background-size: 32px 32px;
+  }
+
+  :where(.header, .topbar, .navbar, .topline) {
+    margin-inline: 8px;
+    width: calc(100% - 16px) !important;
+    border-radius: 18px !important;
+  }
+
+  :where(.container, .main-container, .page-container, .shell) {
+    width: calc(100% - 24px);
+  }
+
+  :where(.card, .panel, .post, .post-card, .glass-panel,
+         .marketplace-card, .product-card, .listing-card,
+         .community-card, .conversation-card, .event-card,
+         .notification-card, .material-card, .profile-card,
+         .feature, .developer-card, .stat) {
+    border-radius: 18px !important;
+  }
+
+  :where(.card, .panel, .post, .post-card, .glass-panel,
+         .marketplace-card, .product-card, .listing-card,
+         .community-card, .conversation-card, .event-card,
+         .notification-card, .material-card, .profile-card,
+         .feature, .developer-card, .stat):hover {
+    transform: none;
+  }
+
+  :where(.layout, .page-grid, .content-grid, .profile-layout,
+         .about-grid, .hero-grid, .features-grid,
+         .highlight-grid, .stats-grid) {
+    grid-template-columns: 1fr !important;
+  }
+
+  :where(.footer-main, .cta-actions, .hero-actions,
+         .welcome-actions, .page-actions, .action-row) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :where(.footer-main, .cta-actions, .hero-actions,
+         .welcome-actions, .page-actions, .action-row) :where(.btn, a.btn, button) {
+    width: 100%;
+  }
+
+  :where(.dock) {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
