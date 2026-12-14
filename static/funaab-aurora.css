@@ -2,18 +2,18 @@
    Apple-inspired, visual-only theme layer for every public and signed-in page. */
 
 :root {
-  --au-bg: #090b16;
-  --au-bg-deep: #050711;
-  --au-surface: rgba(20, 24, 43, .78);
-  --au-surface-strong: rgba(27, 31, 54, .94);
+  --au-bg: #09090d;
+  --au-bg-deep: #050509;
+  --au-surface: rgba(20, 19, 28, .80);
+  --au-surface-strong: rgba(28, 26, 39, .94);
   --au-surface-soft: rgba(255, 255, 255, .055);
-  --au-text: #f7f8ff;
-  --au-muted: #aaaeca;
-  --au-accent: #8b7cff;
-  --au-accent-2: #54d8ff;
-  --au-accent-3: #ff79c6;
-  --au-line: rgba(210, 215, 255, .12);
-  --au-line-strong: rgba(210, 215, 255, .20);
+  --au-text: #f7f6fc;
+  --au-muted: #a9a7b5;
+  --au-accent: #a78bfa;
+  --au-accent-2: #67e8f9;
+  --au-accent-3: #e879f9;
+  --au-line: rgba(210, 198, 255, .14);
+  --au-line-strong: rgba(210, 198, 255, .22);
   --au-success: #67e8b6;
   --au-danger: #ff829e;
   --au-shadow: 0 22px 70px rgba(0, 0, 0, .38);
@@ -451,5 +451,550 @@ body::before {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* X-inspired obsidian surfaces with violet and cyan accents. */
+:root:not([data-fo-theme]),
+html:not([data-fo-theme]),
+:root[data-fo-theme="violet"],
+html[data-fo-theme="violet"] {
+  color-scheme: dark !important;
+  --bg: #09090d !important;
+  --background: #09090d !important;
+  --surface: #14131c !important;
+  --surface2: #1c1a27 !important;
+  --panel: #14131c !important;
+  --panel2: #1c1a27 !important;
+  --glass: rgba(20, 19, 28, .78) !important;
+  --glass2: rgba(32, 29, 43, .86) !important;
+  --line: rgba(210, 198, 255, .14) !important;
+  --border: rgba(210, 198, 255, .14) !important;
+  --text: #f7f6fc !important;
+  --muted: #a9a7b5 !important;
+  --green: #a78bfa !important;
+  --green-soft: #d3c5ff !important;
+  --green-deep: #7c3aed !important;
+  --primary: #a78bfa !important;
+  --primary-color: #a78bfa !important;
+  --accent: #a78bfa !important;
+  --accent-color: #a78bfa !important;
+  --success: #67e8b9 !important;
+  --success-color: #67e8b9 !important;
+  --g: #a78bfa !important;
+  --g2: #d3c5ff !important;
+  --g3: #67e8f9 !important;
+  --g4: #67e8f9 !important;
+  --gd: #7c3aed !important;
+  --on-green: #10091d !important;
+  --fo-green: #a78bfa !important;
+  --fo-green-soft: #d3c5ff !important;
+  --fo-user-accent: #a78bfa !important;
+  --fo-bg: #09090d !important;
+  --fo-surface: rgba(20, 19, 28, .80) !important;
+}
+
+html[data-fo-theme="violet"] {
+  color-scheme: dark !important;
+  --bg: #09090d !important;
+  --background: #09090d !important;
+  --surface: #14131c !important;
+  --surface2: #1c1a27 !important;
+  --panel: #14131c !important;
+  --panel2: #1c1a27 !important;
+  --glass: rgba(20, 19, 28, .78) !important;
+  --glass2: rgba(32, 29, 43, .86) !important;
+  --line: rgba(210, 198, 255, .14) !important;
+  --border: rgba(210, 198, 255, .14) !important;
+  --text: #f7f6fc !important;
+  --muted: #a9a7b5 !important;
+  --green: var(--fo-user-accent) !important;
+  --green-soft: #d3c5ff !important;
+  --green-deep: #7c3aed !important;
+  --primary: var(--fo-user-accent) !important;
+  --primary-color: var(--fo-user-accent) !important;
+  --accent: var(--fo-user-accent) !important;
+  --accent-color: var(--fo-user-accent) !important;
+  --success: #67e8b9 !important;
+  --success-color: #67e8b9 !important;
+  --g: var(--fo-user-accent) !important;
+  --g2: #d3c5ff !important;
+  --g3: #67e8f9 !important;
+  --g4: #67e8f9 !important;
+  --gd: #7c3aed !important;
+  --on-green: #10091d !important;
+  --fo-green: var(--fo-user-accent) !important;
+  --fo-green-soft: #d3c5ff !important;
+  --fo-user-accent: #a78bfa !important;
+  --fo-bg: #09090d !important;
+  --fo-surface: rgba(20, 19, 28, .80) !important;
+}
+
+[data-theme="light"]:not([data-fo-theme]),
+html[data-theme="light"]:not([data-fo-theme]) body:not([data-fo-theme]) {
+  color-scheme: light !important;
+  --bg: #f4f2fb !important;
+  --background: #f4f2fb !important;
+  --surface: #ffffff !important;
+  --surface2: #efebfa !important;
+  --panel: #ffffff !important;
+  --panel2: #efebfa !important;
+  --glass: rgba(255, 255, 255, .78) !important;
+  --glass2: rgba(255, 255, 255, .92) !important;
+  --line: rgba(91, 69, 150, .16) !important;
+  --border: rgba(91, 69, 150, .16) !important;
+  --text: #211a35 !important;
+  --muted: #706982 !important;
+  --green: #7652d5 !important;
+  --green-soft: #a68be9 !important;
+  --green-deep: #5633b3 !important;
+  --primary: #7652d5 !important;
+  --primary-color: #7652d5 !important;
+  --accent: #7652d5 !important;
+  --accent-color: #7652d5 !important;
+  --g: #7652d5 !important;
+  --g2: #a68be9 !important;
+  --g3: #138ca3 !important;
+  --g4: #138ca3 !important;
+  --gd: #5633b3 !important;
+  --on-green: #ffffff !important;
+  --fo-green: #7652d5 !important;
+  --fo-green-soft: #a68be9 !important;
+  --fo-user-accent: #7652d5 !important;
+  --fo-bg: #f4f2fb !important;
+  --fo-surface: rgba(255, 255, 255, .82) !important;
+}
+
+body:not([data-fo-theme]) {
+  --bg: inherit !important;
+  --background: inherit !important;
+  --surface: inherit !important;
+  --surface2: inherit !important;
+  --panel: inherit !important;
+  --panel2: inherit !important;
+  --glass: inherit !important;
+  --glass2: inherit !important;
+  --line: inherit !important;
+  --border: inherit !important;
+  --text: inherit !important;
+  --muted: inherit !important;
+  --green: inherit !important;
+  --green-soft: inherit !important;
+  --green-deep: inherit !important;
+  --primary: inherit !important;
+  --primary-color: inherit !important;
+  --accent: inherit !important;
+  --accent-color: inherit !important;
+  --success: inherit !important;
+  --success-color: inherit !important;
+  --g: inherit !important;
+  --g2: inherit !important;
+  --g3: inherit !important;
+  --g4: inherit !important;
+  --gd: inherit !important;
+  --on-green: inherit !important;
+  --fo-green: inherit !important;
+  --fo-green-soft: inherit !important;
+  --fo-user-accent: inherit !important;
+  --fo-bg: inherit !important;
+  --fo-surface: inherit !important;
+}
+
+body {
+  margin: 0;
+  min-width: 0 !important;
+}
+
+body.light:not([data-fo-theme]) {
+  color-scheme: light !important;
+  --bg: #f4f2fb !important;
+  --background: #f4f2fb !important;
+  --surface: #ffffff !important;
+  --surface2: #efebfa !important;
+  --panel: #ffffff !important;
+  --panel2: #efebfa !important;
+  --glass: rgba(255, 255, 255, .78) !important;
+  --glass2: rgba(255, 255, 255, .92) !important;
+  --line: rgba(91, 69, 150, .16) !important;
+  --border: rgba(91, 69, 150, .16) !important;
+  --text: #211a35 !important;
+  --muted: #706982 !important;
+  --green: #7652d5 !important;
+  --green-soft: #a68be9 !important;
+  --primary: #7652d5 !important;
+  --primary-color: #7652d5 !important;
+  --accent: #7652d5 !important;
+  --accent-color: #7652d5 !important;
+  --g: #7652d5 !important;
+  --g2: #a68be9 !important;
+  --gd: #5633b3 !important;
+  --fo-green: #7652d5 !important;
+  --fo-user-accent: #7652d5 !important;
+}
+
+html:not([data-fo-theme]) {
+  scroll-behavior: smooth !important;
+}
+
+html:not([data-fo-theme]) body,
+html[data-fo-theme="violet"] body,
+html:not([data-fo-theme]) body[data-theme] {
+  margin: 0;
+  min-width: 0;
+  background-color: var(--au-bg) !important;
+  background-image:
+    radial-gradient(900px 600px at 12% -12%, rgba(167, 139, 250, .20), transparent 58%),
+    radial-gradient(760px 560px at 88% 8%, rgba(103, 232, 249, .10), transparent 54%) !important;
+  color: var(--au-text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif !important;
+}
+
+html[data-theme="light"]:not([data-fo-theme]) body {
+  background-color: #f4f2fb !important;
+  background-image:
+    radial-gradient(900px 600px at 12% -12%, rgba(118, 82, 213, .12), transparent 58%),
+    radial-gradient(760px 560px at 88% 8%, rgba(19, 140, 163, .08), transparent 54%) !important;
+  color: #211a35 !important;
+}
+
+html:not([data-fo-theme]) body.light {
+  background-color: #f4f2fb !important;
+  background-image:
+    radial-gradient(900px 600px at 12% -12%, rgba(118, 82, 213, .12), transparent 58%),
+    radial-gradient(760px 560px at 88% 8%, rgba(19, 140, 163, .08), transparent 54%) !important;
+  color: #211a35 !important;
+}
+
+html[data-theme="light"]:not([data-fo-theme]) :is(.header, .topbar, .navbar, .topline, .sidebar, .dock),
+html:not([data-fo-theme]) body.light :is(.header, .topbar, .navbar, .topline, .sidebar, .dock) {
+  background: rgba(255, 255, 255, .82) !important;
+  color: #211a35 !important;
+  border-color: rgba(91, 69, 150, .16) !important;
+}
+
+html[data-theme="light"]:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+  .marketplace-card, .product-card, .listing-card, .community-card, .conversation-card,
+  .message-card, .event-card, .notification-card, .material-card, .profile-card,
+  .feature, .developer-card, .stat, .stories-panel, .welcome-panel, .composer, .auth-card,
+  .settings-card),
+html:not([data-fo-theme]) body.light :is(.card, .panel, .post, .post-card, .glass-panel,
+  .marketplace-card, .product-card, .listing-card, .community-card, .conversation-card,
+  .message-card, .event-card, .notification-card, .material-card, .profile-card,
+  .feature, .developer-card, .stat, .stories-panel, .welcome-panel, .composer, .auth-card,
+  .settings-card) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .76)) !important;
+  color: #211a35 !important;
+  border-color: rgba(91, 69, 150, .16) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 16px 42px rgba(53, 41, 98, .10) !important;
+}
+
+html[data-theme="light"]:not([data-fo-theme]) :is(input, textarea, select, .field, .form-control, .search-input),
+html:not([data-fo-theme]) body.light :is(input, textarea, select, .field, .form-control, .search-input) {
+  background-color: rgba(255, 255, 255, .86) !important;
+  color: #211a35 !important;
+}
+
+html[data-theme="light"]:not([data-fo-theme]) :is(.btn-primary, .btn.primary, .button-primary,
+  .primary-button, .btn-success, .success-button, .primary, button.primary, [type="submit"]),
+html:not([data-fo-theme]) body.light :is(.btn-primary, .btn.primary, .button-primary,
+  .primary-button, .btn-success, .success-button, .primary, button.primary, [type="submit"]) {
+  color: #ffffff !important;
+}
+
+html[data-fo-theme="light"] body {
+  background-color: #f4f2fb !important;
+  background-image:
+    radial-gradient(900px 600px at 12% -12%, rgba(118, 82, 213, .12), transparent 58%),
+    radial-gradient(760px 560px at 88% 8%, rgba(19, 140, 163, .08), transparent 54%) !important;
+  color: #211a35 !important;
+}
+
+html[data-fo-theme="light"] :is(.header, .topbar, .navbar, .topline, .sidebar, .dock) {
+  background: rgba(255, 255, 255, .82) !important;
+  color: #211a35 !important;
+  border-color: rgba(91, 69, 150, .16) !important;
+}
+
+html[data-fo-theme="light"] :is(.card, .panel, .post, .post-card, .glass-panel,
+  .marketplace-card, .product-card, .listing-card, .community-card, .conversation-card,
+  .message-card, .event-card, .notification-card, .material-card, .profile-card,
+  .feature, .developer-card, .stat, .stories-panel, .welcome-panel, .composer, .auth-card,
+  .settings-card) {
+  background: linear-gradient(145deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .76)) !important;
+  color: #211a35 !important;
+  border-color: rgba(91, 69, 150, .16) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 16px 42px rgba(53, 41, 98, .10) !important;
+}
+
+html[data-fo-theme="light"] :is(input, textarea, select, .field, .form-control, .search-input) {
+  background-color: rgba(255, 255, 255, .86) !important;
+  color: #211a35 !important;
+}
+
+html[data-fo-theme="light"] :is(h1, h2, h3, h4, .brand, .section-title) {
+  color: #211a35 !important;
+}
+
+html[data-fo-theme="light"] :is(.muted, .subtitle, .section-intro, .hero-copy,
+  .preview-label, .footer-copy, .copyright) {
+  color: #706982 !important;
+}
+
+html[data-fo-theme="light"] :is(.btn-primary, .btn.primary, .button-primary,
+  .primary-button, .btn-success, .success-button, .primary, button.primary, [type="submit"]) {
+  color: #ffffff !important;
+}
+
+html:not([data-fo-theme]) body::before,
+html[data-fo-theme="violet"] body::before {
+  display: block !important;
+  background:
+    linear-gradient(rgba(255, 255, 255, .016) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .016) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .35), transparent 72%);
+}
+
+html:not([data-fo-theme]) :is(.header, .topbar, .navbar, .topline, .sidebar, .dock),
+html[data-fo-theme="violet"] :is(.header, .topbar, .navbar, .topline, .sidebar, .dock) {
+  background: rgba(12, 11, 17, .72) !important;
+  border-color: var(--au-line) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+}
+
+html:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+  .marketplace-card, .product-card, .listing-card, .community-card,
+  .conversation-card, .message-card, .event-card, .notification-card,
+  .material-card, .profile-card, .feature, .developer-card, .stat,
+  .stories-panel, .welcome-panel, .composer, .auth-card, .settings-card),
+html[data-fo-theme="violet"] :is(.card, .panel, .post, .post-card, .glass-panel,
+  .marketplace-card, .product-card, .listing-card, .community-card,
+  .conversation-card, .message-card, .event-card, .notification-card,
+  .material-card, .profile-card, .feature, .developer-card, .stat,
+  .stories-panel, .welcome-panel, .composer, .auth-card, .settings-card) {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .018)),
+    rgba(20, 19, 28, .78) !important;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 42px rgba(0, 0, 0, .22) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+  transition: transform .24s var(--au-ease), border-color .24s ease, box-shadow .24s ease !important;
+}
+
+html:not([data-fo-theme]) :is(.btn-primary, .btn.primary, .button-primary,
+  .primary-button, .btn-success, .success-button, .primary, button.primary,
+  input[type="submit"], [type="submit"]),
+html[data-fo-theme="violet"] :is(.btn-primary, .btn.primary, .button-primary,
+  .primary-button, .btn-success, .success-button, .primary, button.primary,
+  input[type="submit"], [type="submit"]) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--fo-user-accent) 72%, white), var(--fo-user-accent) 58%, #7652d5) !important;
+  border-color: transparent !important;
+  color: #120d20 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .48), 0 8px 24px color-mix(in srgb, var(--fo-user-accent) 24%, transparent) !important;
+}
+
+html:not([data-fo-theme]) :is(.btn, .button, button, input[type="button"], input[type="submit"]),
+html[data-fo-theme="violet"] :is(.btn, .button, button, input[type="button"], input[type="submit"]) {
+  min-height: 44px;
+  border-radius: 14px !important;
+  transition: transform .2s var(--au-spring), border-color .2s ease, box-shadow .2s ease !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-fo-theme]) :is(.btn, .button, button, input[type="button"], input[type="submit"]):hover,
+  html[data-fo-theme="violet"] :is(.btn, .button, button, input[type="button"], input[type="submit"]):hover {
+    transform: translateY(-2px);
+  }
+}
+
+html:not([data-fo-theme]) :is(.brand-mark, .brand-icon, .logo-mark, .logo, .feature-icon),
+html[data-fo-theme="violet"] :is(.brand-mark, .brand-icon, .logo-mark, .logo, .feature-icon) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--fo-user-accent) 72%, white), var(--fo-user-accent) 58%, #7652d5) !important;
+  border-color: rgba(210, 198, 255, .24) !important;
+  color: #120d20 !important;
+}
+
+html:not([data-fo-theme]) :is(.eyebrow, .kicker, .feed-title, .feed-label, .active,
+  .is-active, .selected, [aria-current="page"]),
+html[data-fo-theme="violet"] :is(.eyebrow, .kicker, .feed-title, .feed-label, .active,
+  .is-active, .selected, [aria-current="page"]) {
+  color: var(--au-accent-2) !important;
+}
+
+html:not([data-fo-theme]) :is(input, textarea, select, .field, .form-control, .search-input),
+html[data-fo-theme="violet"] :is(input, textarea, select, .field, .form-control, .search-input) {
+  background-color: rgba(10, 9, 15, .72) !important;
+  border-color: var(--au-line) !important;
+  color: var(--au-text) !important;
+  border-radius: 14px !important;
+}
+
+html:not([data-fo-theme]) :is(h1, h2, h3, h4, .brand, .section-title),
+html[data-fo-theme="violet"] :is(h1, h2, h3, h4, .brand, .section-title) {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif !important;
+  color: var(--au-text) !important;
+  letter-spacing: -.045em !important;
+}
+
+html:not([data-fo-theme]) .hero,
+html[data-fo-theme="violet"] .hero {
+  background:
+    radial-gradient(800px 460px at 12% 0%, rgba(167, 139, 250, .14), transparent 60%),
+    radial-gradient(700px 420px at 88% 20%, rgba(103, 232, 249, .08), transparent 62%),
+    var(--au-bg) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .community-card, .conversation-card, .event-card,
+    .notification-card, .profile-card, .feature, .developer-card, .stat):hover,
+  html[data-fo-theme="violet"] :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .community-card, .conversation-card, .event-card,
+    .notification-card, .profile-card, .feature, .developer-card, .stat):hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--fo-user-accent, var(--au-accent)) 40%, var(--au-line)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  html:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .product-card, .listing-card, .community-card,
+    .conversation-card, .message-card, .event-card, .notification-card,
+    .material-card, .profile-card, .feature, .developer-card, .stat,
+    .stories-panel, .welcome-panel, .composer, .auth-card, .settings-card) {
+    border-radius: 18px !important;
+    -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+    backdrop-filter: blur(10px) saturate(130%) !important;
+  }
+
+  html[data-fo-theme="violet"] :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .product-card, .listing-card, .community-card,
+    .conversation-card, .message-card, .event-card, .notification-card,
+    .material-card, .profile-card, .feature, .developer-card, .stat,
+    .stories-panel, .welcome-panel, .composer, .auth-card, .settings-card) {
+    border-radius: 18px !important;
+    -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+    backdrop-filter: blur(10px) saturate(130%) !important;
+  }
+
+  html:not([data-fo-theme]) :is(.layout, .page-grid, .content-grid, .profile-layout,
+    .about-grid, .hero-grid, .features-grid, .highlight-grid, .stats-grid,
+    .form-grid, .settings-grid, .market-grid, .communities-grid, .results-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html:not([data-fo-theme]) :is(.topbar, .header, .navbar, .topline) {
+    width: calc(100% - 16px) !important;
+    margin-inline: 8px !important;
+  }
+
+  html[data-fo-theme="violet"] :is(.topbar, .header, .navbar, .topline) {
+    width: calc(100% - 16px) !important;
+    margin-inline: 8px !important;
+  }
+
+  html :is(.layout, .page-grid, .content-grid, .profile-layout, .about-grid,
+    .hero-grid, .features-grid, .highlight-grid, .stats-grid, .form-grid,
+    .settings-grid, .market-grid, .communities-grid, .results-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html :is(.card, .panel, .post, .post-card, .glass-panel, .marketplace-card,
+    .product-card, .listing-card, .community-card, .conversation-card, .message-card,
+    .event-card, .notification-card, .material-card, .profile-card, .feature,
+    .developer-card, .stat, .stories-panel, .welcome-panel, .composer, .auth-card,
+    .settings-card) {
+    border-radius: 18px !important;
+    -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
+    backdrop-filter: blur(10px) saturate(130%) !important;
+  }
+
+  html :is(.topbar, .header, .navbar, .topline) {
+    width: calc(100% - 16px) !important;
+    margin-inline: 8px !important;
+  }
+
+  html:not([data-fo-theme]) :is(.page-actions, .action-row, .hero-actions, .welcome-actions) {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  html:not([data-fo-theme]) .dock {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@media (max-width: 420px) {
+  html:not([data-fo-theme]) :is(.container, .main-container, .page-container, .shell) {
+    width: calc(100% - 20px) !important;
+  }
+
+  html:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .product-card, .listing-card, .community-card,
+    .conversation-card, .message-card, .event-card, .notification-card,
+    .material-card, .profile-card, .feature, .developer-card, .stat,
+    .stories-panel, .welcome-panel, .composer, .auth-card, .settings-card) {
+    padding: 16px !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html:not([data-fo-theme]) :is(.header, .topbar, .navbar, .topline, .sidebar, .dock,
+    .card, .panel, .post, .post-card, .glass-panel, .marketplace-card,
+    .community-card, .conversation-card, .message-card, .event-card,
+    .notification-card, .profile-card, .stories-panel, .welcome-panel, .composer) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+.funaab-lite :is(.header, .topbar, .navbar, .topline, .sidebar, .dock,
+  .card, .panel, .post, .post-card, .glass-panel, .marketplace-card,
+  .community-card, .conversation-card, .message-card, .event-card,
+  .notification-card, .profile-card, .stories-panel, .welcome-panel, .composer) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12) !important;
+  transition: none !important;
+}
+
+html.funaab-lite body :is(.header, .topbar, .navbar, .topline, .sidebar, .dock,
+  .card, .panel, .post, .post-card, .glass-panel, .marketplace-card,
+  .community-card, .conversation-card, .message-card, .event-card,
+  .notification-card, .profile-card, .stories-panel, .welcome-panel, .composer) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12) !important;
+  transition: none !important;
+}
+
+.funaab-lite :is(.aurora, .blob, .ambient, .ambient-orb, .background-orb, .gradient-orb) {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-fo-theme]) {
+    scroll-behavior: auto !important;
+  }
+
+  html:not([data-fo-theme]) :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .community-card, .conversation-card, .event-card,
+    .notification-card, .profile-card, .feature, .developer-card, .stat,
+    .btn, .button, button),
+  html[data-fo-theme="violet"] :is(.card, .panel, .post, .post-card, .glass-panel,
+    .marketplace-card, .community-card, .conversation-card, .event-card,
+    .notification-card, .profile-card, .feature, .developer-card, .stat,
+    .btn, .button, button) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+
+  html:not([data-fo-theme]) body::before,
+  html[data-fo-theme="violet"] body::before {
+    animation: none !important;
   }
 }

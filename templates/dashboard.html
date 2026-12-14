@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#090909">
+    <meta name="theme-color" content="#09090d">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <script>
       (() => {
@@ -39,15 +39,15 @@
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 :root {
-  --bg: #030a07;
-  --text: #ecf8f1;
-  --muted: rgba(226, 246, 236, .58);
-  --g: #35f0a4;
-  --g2: #a8ffd6;
-  --gd: #0f8f5a;
-  --g3: #d5ff63;
-  --g4: #22d3ee;
-  --on-green: #03150c;
+  --bg: #09090d;
+  --text: #f7f6fc;
+  --muted: rgba(220, 216, 233, .64);
+  --g: #a78bfa;
+  --g2: #d3c5ff;
+  --gd: #7c3aed;
+  --g3: #67e8f9;
+  --g4: #67e8f9;
+  --on-green: #10091d;
   --glass: rgba(255, 255, 255, .055);
   --glass2: rgba(255, 255, 255, .1);
   --line: rgba(255, 255, 255, .12);
@@ -59,32 +59,32 @@
   --spring: cubic-bezier(.34, 1.56, .64, 1);
   --ease: cubic-bezier(.22, 1, .36, 1);
   /* compat names */
-  --surface: #0c1d16; --surface2: #14291f; --border: var(--line);
+  --surface: #14131c; --surface2: #1c1a27; --border: var(--line);
   --g-soft: color-mix(in srgb, var(--g) 13%, transparent);
   --g-line: color-mix(in srgb, var(--g) 26%, var(--line));
-  --blob-a: #12c773; --blob-b: #0b7a4a; --blob-c: #5df0b0; --blob-d: #14b8a6; --blob-o: .5;
-  --viewer-a: rgba(10, 34, 24, .96); --viewer-b: rgba(2, 10, 7, .98);
+  --blob-a: #7c3aed; --blob-b: #4c1d95; --blob-c: #67e8f9; --blob-d: #c084fc; --blob-o: .38;
+  --viewer-a: rgba(32, 18, 48, .96); --viewer-b: rgba(8, 7, 13, .98);
 }
 
 /* ---------- Light: Mint ---------- */
 [data-theme="light"] {
-  --bg: #eaf5ee;
-  --text: #0d2a1c;
-  --muted: rgba(13, 42, 28, .62);
-  --g: #0a9d62;
-  --g2: #066b43;
-  --gd: #0a7a4d;
-  --g3: #8cc61a;
-  --g4: #0891b2;
+  --bg: #f4f2fb;
+  --text: #211a35;
+  --muted: rgba(54, 45, 80, .66);
+  --g: #7652d5;
+  --g2: #a68be9;
+  --gd: #5633b3;
+  --g3: #67d5e7;
+  --g4: #138ca3;
   --on-green: #fff;
   --glass: rgba(255, 255, 255, .58);
   --glass2: rgba(255, 255, 255, .82);
-  --line: rgba(10, 90, 55, .14);
+  --line: rgba(91, 69, 150, .16);
   --hi: rgba(255, 255, 255, .95);
   --field: rgba(255, 255, 255, .78);
   --danger: #bc2540;
-  --shadow: 0 24px 60px rgba(10, 70, 42, .13);
-  --surface: #ffffff; --surface2: #e1f1e7;
+  --shadow: 0 24px 60px rgba(53, 41, 98, .13);
+  --surface: #ffffff; --surface2: #efebfa;
   --blob-o: .38;
 }
 
@@ -740,8 +740,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 @media (max-width: 700px) { #feedPosts > .post { contain-intrinsic-size: auto 520px; } }
 </style>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='14') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='15') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='2') }}">
 </head>
 
 <body>

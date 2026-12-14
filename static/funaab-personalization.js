@@ -2,7 +2,7 @@
   'use strict';
   const KEY = 'funaab-one:personalization:v1';
   const DEFAULTS = {
-    theme:'emerald', accent:'#54f0a7', font:'system', density:'comfortable', radius:'round',
+    theme:'violet', accent:'#a78bfa', font:'system', density:'comfortable', radius:'round',
     mode:'standard', hideStories:false, hideComposer:false, navHidden:[], profileFrame:'glow',
     quietNotifications:false, browserNotifications:false, routines:{study:false,night:false,weekend:false},
     reducedMotion:false
@@ -31,7 +31,7 @@
     root.dataset.foMode = mode;
     root.dataset.foProfileFrame = prefs.profileFrame;
     root.dataset.foMotion = prefs.reducedMotion ? 'reduced' : 'full';
-    root.style.setProperty('--fo-user-accent', prefs.accent);
+    root.style.setProperty('--fo-user-accent', prefs.accent, 'important');
     root.style.setProperty('--fo-user-font', fonts[prefs.font] || fonts.system);
     root.dataset.foHideStories = prefs.hideStories ? '1' : '0';
     root.dataset.foHideComposer = prefs.hideComposer ? '1' : '0';
