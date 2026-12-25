@@ -27,7 +27,7 @@ import cloudinary.uploader
 import cloudinary.utils
 import cloudinary.api
 from flask_wtf.csrf import CSRFError, CSRFProtect
-from sqlalchemy import delete, or_, select, func
+from sqlalchemy import case, delete, or_, select, func
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -3738,9 +3738,9 @@ def conversation_view(conversation_id):
     if other_membership and other_membership.last_read_at:
         seen_message_id = max((m.id for m in conversation.messages
                                if m.sender_id == current_user.id and m.created_at <= other_membership.last_read_at), default=0)
-    reaction_summaries = {}
-    for message in conversation.messages:
-        reaction_summaries[message.id] = _message_reaction_summary(message.id, current_user.id)
+    reaction_summaries = _message_reaction_summaries(
+        (message.id for message in conversation.messages), current_user.id
+    )
     return render_template("conversation.html", student=current_user, conversation=conversation,
                            display_title=display_title, members=members,
                            other_membership=other_membership, seen_message_id=seen_message_id,
@@ -3805,14 +3805,29 @@ def react_to_message(conversation_id, message_id):
     return {"ok": True, "message_id": message_id, "reactions": _message_reaction_summary(message_id, current_user.id)}
 
 
+def _message_reaction_summaries(message_ids, user_id):
+    """Include empty lists so clients can clear removed reactions."""
+    summaries = {message_id: [] for message_id in message_ids}
+    ids = list(summaries)
+    reaction = MessageReaction
+    # Bound SQL parameter counts even when opening a long conversation.
+    for start in range(0, len(ids), 500):
+        query = (
+            select(
+                reaction.message_id, reaction.emoji, func.count(reaction.id),
+                func.max(case((reaction.user_id == user_id, 1), else_=0)),
+            )
+            .where(reaction.message_id.in_(ids[start:start + 500]))
+            .group_by(reaction.message_id, reaction.emoji)
+            .order_by(reaction.message_id, reaction.emoji)
+        )
+        for message_id, emoji, count, mine in db.session.execute(query):
+            summaries[message_id].append({"emoji": emoji, "count": int(count), "mine": bool(mine)})
+    return summaries
+
+
 def _message_reaction_summary(message_id, user_id):
-    rows = db.session.execute(select(MessageReaction.emoji, db.func.count(MessageReaction.id))
-                              .where(MessageReaction.message_id == message_id)
-                              .group_by(MessageReaction.emoji)).all()
-    # Return one count per emoji and whether the current user selected it.
-    user_emojis = set(db.session.scalars(select(MessageReaction.emoji).where(
-        MessageReaction.message_id == message_id, MessageReaction.user_id == user_id)).all())
-    return [{"emoji": emoji, "count": int(count), "mine": emoji in user_emojis} for emoji, count in rows]
+    return _message_reaction_summaries([message_id], user_id)[message_id]
 
 
 @app.route("/messages/<int:conversation_id>/poll")
@@ -3852,9 +3867,12 @@ def poll_messages(conversation_id):
             Message.sender_id == current_user.id,
             Message.created_at <= other_membership.last_read_at,
         )) or 0
-    recent_messages = db.session.scalars(select(Message).where(
+    recent_ids = db.session.scalars(select(Message.id).where(
         Message.conversation_id == conversation_id
     ).order_by(Message.id.desc()).limit(100)).all()
+    reactions = _message_reaction_summaries(
+        recent_ids + [m.id for m in rows], current_user.id
+    )
     return {"messages": [{
         "id": m.id, "sender_id": m.sender_id, "sender_name": m.sender.full_name,
         "username": m.sender.username, "avatar": m.sender.profile_picture,
@@ -3863,11 +3881,11 @@ def poll_messages(conversation_id):
         "reply_to": ({"id": m.reply_to.id, "sender_name": m.reply_to.sender.full_name,
                       "body": m.reply_to.body or ("📷 Image" if m.reply_to.image_url else "Message")}
                      if m.reply_to and m.reply_to.conversation_id == conversation_id else None),
-        "reactions": _message_reaction_summary(m.id, current_user.id),
+        "reactions": reactions[m.id],
         "mine": m.sender_id == current_user.id,
     } for m in rows],
-        "reaction_updates": [{"message_id": m.id, "reactions": _message_reaction_summary(m.id, current_user.id)}
-                            for m in reversed(recent_messages)],
+        "reaction_updates": [{"message_id": mid, "reactions": reactions[mid]}
+                            for mid in reversed(recent_ids)],
         "other_typing": other_typing, "seen_message_id": seen_message_id}
 
 
