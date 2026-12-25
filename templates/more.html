@@ -19,6 +19,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='15') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-campus.css', v='1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='campus-kit.css') }}">
+<link rel="manifest" href="/static/campus.webmanifest">
+<link rel="apple-touch-icon" href="/static/one-192.png">
+<script src="/static/campus-kit.js" defer></script>
 </head>
 <body class="fo-redesign fo-more">
   <main class="more-shell">
@@ -26,7 +30,7 @@
       <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">F1</span><span>FUNAAB ONE</span></a>
       <a class="back-link" href="{{ url_for('dashboard') }}">← Campus Feed</a>
     </header>
-    <section class="hero">
+    {% include '_campus_kit.html' %}<section class="hero">
       <div class="eyebrow">Your campus toolkit</div>
       <h1>Explore more.</h1>
       <p>All the extra spaces, tools and account options on FUNAAB ONE, gathered in one place so your main navigation stays focused.</p>

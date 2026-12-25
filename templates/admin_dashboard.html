@@ -6,10 +6,19 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='15') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='campus-kit.css') }}">
+<link rel="manifest" href="/static/campus.webmanifest">
+<link rel="apple-touch-icon" href="/static/one-192.png">
+<script src="/static/campus-kit.js" defer></script>
 </head><body><main class="wrap">
 <header class="top"><div><a class="brand" href="{{ url_for('dashboard') }}">🌱 FUNAAB ONE · Admin</a><h1>Admin dashboard</h1><p class="muted">Manage student accounts, review content, and monitor platform activity.</p></div><a class="btn" href="{{ url_for('dashboard') }}">← Back to campus feed</a></header>
 {% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ 'error' if category == 'error' else '' }}" role="status">{{ message }}</div>{% endfor %}{% endwith %}
 <nav class="nav"><a class="btn primary" href="{{ url_for('admin_dashboard') }}">Overview</a><a class="btn" href="{{ url_for('admin_safety_reports') }}">Safety reports{% if stats.pending_reports %} · {{ stats.pending_reports }}{% endif %}</a><a class="btn" href="{{ url_for('admin_reports') }}">Legacy post reports</a></nav>
+<section class="stats">
+<div class="stat"><span>Posts · 7 days</span><strong>{{ stats.weekly_posts }}</strong></div>
+<div class="stat"><span>Live stories</span><strong>{{ stats.live_stories }}</strong></div>
+<div class="stat"><span>Poll votes</span><strong>{{ stats.votes }}</strong></div>
+<div class="stat"><span>Reports awaiting review</span><strong>{{ stats.pending_reports }}</strong></div></section>
 <section class="stats"><div class="stat"><span>Registered students</span><strong>{{ stats.users }}</strong></div><div class="stat"><span>Active accounts</span><strong>{{ stats.active_users }}</strong></div><div class="stat"><span>Suspended accounts</span><strong>{{ stats.suspended_users }}</strong></div><div class="stat"><span>Posts / Communities</span><strong>{{ stats.posts }} / {{ stats.communities }}</strong><span>{{ stats.messages }} messages total</span></div></section>
 <div class="layout"><div>
 <section class="panel"><h2>Student accounts</h2><p class="muted">Search by name, username, or email. Only the existing administrator allowlist can access this page. The first 100 matching accounts are shown.</p><form class="search" method="get" action="{{ url_for('admin_dashboard') }}"><input name="q" value="{{ query }}" maxlength="80" placeholder="Search students…" aria-label="Search students"><button class="primary" type="submit">Search</button>{% if query %}<a class="btn" href="{{ url_for('admin_dashboard') }}">Clear</a>{% endif %}</form>

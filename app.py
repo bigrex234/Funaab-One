@@ -1,4 +1,6 @@
 import os
+import re
+from collections import Counter
 import json
 import shutil
 import subprocess
@@ -235,6 +237,24 @@ DUMMY_HASH = generate_password_hash("not-a-real-password")
 # ==================================================
 # DATABASE MODELS
 # ==================================================
+
+@app.get("/campus-worker.js")
+def campus_worker():
+    response = app.send_static_file("campus-worker.js")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+def campus_trends(posts):
+    """Count each hashtag once per visible post in the recent feed."""
+    counts = Counter()
+    cutoff = utcnow() - timedelta(days=7)
+    for post in posts:
+        if post.created_at >= cutoff:
+            tags = re.findall(r"(?<!\w)#(\w{2,32})(?!\w)", post.body.lower())
+            counts.update(sorted(set(tags) - {"lost", "found"}))
+    return counts.most_common(5)
+
 
 def utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -1230,7 +1250,7 @@ def home():
 
 
 
-MARKET_CATEGORIES = {"Electronics", "Textbooks", "Fashion", "Hostel & Home", "Food", "Beauty", "Services", "Other"}
+MARKET_CATEGORIES = {"Accommodation", "Roommates", "Electronics", "Textbooks", "Fashion", "Hostel & Home", "Food", "Beauty", "Services", "Other"}
 MARKET_CONDITIONS = {"New", "Like new", "Good", "Fair"}
 MAX_MARKET_IMAGE_BYTES = 10 * 1024 * 1024
 
@@ -1292,6 +1312,7 @@ def _valid_academic_document(data, extension):
 @app.route("/academics", methods=["GET", "POST"])
 @login_required
 def academics():
+    past = request.args.get("kind") == "past"
     query = request.args.get("q", "").strip()[:100]
     department_filter = request.args.get("department", "").strip()[:120]
     level_filter = request.args.get("level", "").strip()
@@ -1299,6 +1320,8 @@ def academics():
         level_filter = ""
     if request.method == "POST":
         title = request.form.get("title", "").strip()
+        if request.form.get("past") and title and "past question" not in title.lower():
+            title = "Past questions · " + title
         course_code = request.form.get("course_code", "").strip().upper()
         course_name = request.form.get("course_name", "").strip()
         department = request.form.get("department", "").strip()
@@ -1345,7 +1368,7 @@ def academics():
                 db.session.add(material)
                 db.session.commit()
                 flash("Academic material uploaded successfully.", "success")
-                return redirect(url_for("academics"))
+                return redirect(url_for("academics", kind="past" if request.form.get("past") else None))
             except ValueError as exc:
                 db.session.rollback()
                 flash(str(exc), "error")
@@ -1355,6 +1378,8 @@ def academics():
                 flash("Could not upload this document. Please try again.", "error")
 
     statement = select(AcademicMaterial)
+    if past:
+        statement = statement.where(AcademicMaterial.title.ilike("%past question%"))
     hidden_user_ids = blocked_user_ids_for(current_user.id)
     if hidden_user_ids:
         statement = statement.where(AcademicMaterial.user_id.not_in(hidden_user_ids))
@@ -1376,7 +1401,7 @@ def academics():
         .order_by(AcademicMaterial.created_at.desc()).limit(200)
     ).all()
     departments = db.session.scalars(select(User.department).distinct().order_by(User.department)).all()
-    return render_template("academics.html", materials=materials, query=query,
+    return render_template("academics.html", materials=materials, query=query, past=past,
                            department_filter=department_filter, level_filter=level_filter,
                            departments=[d for d in departments if d], student=current_user)
 
@@ -1411,7 +1436,9 @@ def market_place():
             errors.append("Description must be between 1 and 1,500 characters.")
         if category not in MARKET_CATEGORIES:
             errors.append("Choose a valid category.")
-        if listing_type == "sale" and condition not in MARKET_CONDITIONS:
+        if category in {"Accommodation", "Roommates"}:
+            condition = ""
+        elif listing_type == "sale" and condition not in MARKET_CONDITIONS:
             errors.append("Choose the item's condition.")
         price = None
         if price_raw:
@@ -2264,7 +2291,12 @@ def api_presence_online():
 @login_required
 def dashboard():
     hidden_user_ids = blocked_user_ids_for(current_user.id)
+    board = request.args.get("board") in ("lost", "found", "all")
     post_query = select(Post)
+    if board:
+        tags = {"lost": "#lost ", "found": "#found "}
+        prefixes = [tags[request.args["board"]]] if request.args["board"] in tags else tags.values()
+        post_query = post_query.where(or_(*(Post.body.ilike(tag + "%") for tag in prefixes)))
     if hidden_user_ids:
         post_query = post_query.where(Post.user_id.not_in(hidden_user_ids))
     # Batch-load the relationships rendered by the feed. Without these options,
@@ -2286,6 +2318,8 @@ def dashboard():
     # Lightweight per-user feed ranking. This uses existing relationships only;
     # it adds no tables, migrations, external services, or API-key requirements.
     feed_mode = request.args.get("feed", "for-you").strip().lower()
+    if board:
+        feed_mode = "latest"
     if feed_mode not in {"for-you", "latest"}:
         feed_mode = "for-you"
 
@@ -2426,6 +2460,7 @@ def dashboard():
 
     return render_template(
         "dashboard.html",
+        board=board, trends=campus_trends(posts),
         student=current_user,
         posts=posts,
         feed_mode=feed_mode,
@@ -4762,6 +4797,9 @@ def admin_dashboard():
         "posts": db.session.scalar(select(func.count(Post.id))) or 0,
         "communities": db.session.scalar(select(func.count(Community.id))) or 0,
         "messages": db.session.scalar(select(func.count(Message.id))) or 0,
+        "live_stories": db.session.scalar(select(func.count(Story.id)).where(Story.expires_at > utcnow())),
+        "weekly_posts": db.session.scalar(select(func.count(Post.id)).where(Post.created_at >= utcnow() - timedelta(days=7))),
+        "votes": db.session.scalar(select(func.count(PollVote.id))),
         "pending_reports": pending_safety + legacy_reported_posts,
     }
     actions = db.session.scalars(select(AdminAction).order_by(AdminAction.created_at.desc()).limit(12)).all()
