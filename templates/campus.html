@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d25">
+<title>{{ pages.get(page,'Portfolio') }} · FUNAAB ONE</title>
+<link rel="stylesheet" href="/static/studio.css"><link rel="manifest" href="/static/campus.webmanifest">
+{% if page!='showcase' %}<meta name="csrf-token" content="{{ csrf_token() }}"><script src="/static/studio.js" defer></script>{% endif %}
+</head><body class="studio">
+{% macro fields(op,id=0) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="{{ op }}"><input type="hidden" name="id" value="{{ id }}">
+{% endmacro %}
+{% macro action(op,label,id=0) %}
+<form class="inline" method="post" action="/campus/action/{{ page }}">{{ fields(op,id) }}<button>{{ label }}</button></form>
+{% endmacro %}
+{% macro contact(user,label='Message') %}
+{% if user.id!=student.id %}<form class="inline" method="post" action="{{ url_for('start_direct_message',username=user.username) }}">{{ fields('contact') }}<button>{{ label }} @{{ user.username }}</button></form>{% endif %}
+{% endmacro %}
+{% macro editor(op,label,placeholder,help='') %}
+<details class="edit"><summary>＋ {{ label }}</summary>
+<form method="post" action="/campus/action/{{ page }}">{{ fields(op) }}
+{% if help %}<p>{{ help }}</p>{% endif %}
+{% if op!='question' %}<input required name="title" maxlength="160" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">{% endif %}
+{% if op in ['task','lecture','event','activity'] %}<label>{{ 'First lecture · repeats weekly' if op=='lecture' else 'Date and time' }} (WAT)<input type="datetime-local" required name="when"></label>{% endif %}
+{% if op=='task' %}<select name="priority" aria-label="Priority"><option>Normal</option><option>High</option><option>Low</option></select>{% endif %}
+{% if op in ['event','activity','gig'] %}<select name="place" aria-label="Campus location"><option value="">No map pin</option>{% for key,name in locations.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>{% endif %}
+{% if op=='project' %}<input type="url" name="url" placeholder="https://… (optional)" aria-label="Project link">{% endif %}
+{% if op!='friend' %}<textarea name="details" aria-label="Details" placeholder="Details" maxlength="{{ 280 if op=='invite' else 1500 }}" {% if op in ['question','invite'] %}required{% endif %}></textarea>{% endif %}
+<button class="primary">{{ 'Publish publicly' if op=='project' else 'Submit' }}</button></form></details>
+{% endmacro %}
+{% macro item(row) %}
+<article><small>{{ row.kind }} · {{ row.created.strftime('%d %b') }}</small><h3>{{ row.title }}</h3>
+{% if row.extra.when %}<time data-time="{{ row.extra.when }}" data-kind="{{ row.kind }}" data-title="{{ row.title }}" data-state="{{ row.state }}">{{ row.extra.when|replace('T',' · ') }} WAT {{ row.extra.priority }}</time>{% endif %}
+{% if row.extra.place %}<a href="{{ url_for('campus_map') }}">{{ locations.get(row.extra.place) }}</a>{% endif %}
+<p>{{ row.details }}</p>
+{% if row.kind=='event' %}{{ action('rsvp','Cancel RSVP' if row.id in going else 'RSVP',row.id) }}{% endif %}
+{% if row.kind=='task' %}{{ action('finish','Reopen' if row.state=='done' else 'Mark done',row.id) }}{% endif %}
+{% if row.kind in ['gig','opportunity','connect','event','room'] %}{{ contact(row.author) }}{% endif %}
+{% if row.owner==student.id %}{{ action('remove','Remove',row.id) }}{% endif %}</article>
+{% endmacro %}
+{% macro projects_grid() %}
+<div class="grid">{% for project in projects %}<article><small>Project {{ loop.index }}</small><h2>{{ project.title }}</h2><p>{{ project.details }}</p>
+{% if project.extra.url %}<a href="{{ project.extra.url }}" rel="noopener noreferrer nofollow">Open project ↗</a>{% endif %}
+{% if page=='profile' %}{{ action('remove','Unpublish',project.id) }}{% endif %}</article>{% endfor %}</div>
+{% endmacro %}
+{% macro ask(mode) %}
+<form class="ask">{{ fields('ask') }}<input type="hidden" name="mode" value="{{ mode }}">
+{% if mode=='pdf' %}<input type="file" name="pdf" required accept="application/pdf" aria-label="Lecture PDF"><p>Up to 3 MB. Reads the first 20 pages, up to 18,000 characters. Extracted text goes to Groq.</p>
+{% else %}<p>Ask about your week. Sending shares up to 50 open lecture and assignment titles per category and their schedule details with Groq.</p><input name="goal" maxlength="160" placeholder="Optional academic goal" aria-label="Goal">{% endif %}
+<input name="question" required maxlength="500" placeholder="{{ 'What should I revise tomorrow?' if mode=='planner' else 'Explain the main argument' }}" aria-label="Question"><button>Ask AI</button><output></output></form>
+{% endmacro %}
+{% if page=='showcase' %}
+<main class="public {{ prefs.palette }}"><header><small>FUNAAB ONE / Portfolio</small><h1>{{ person.full_name }}</h1><p>@{{ person.username }}</p></header>{{ projects_grid() }}</main>
+{% else %}
+<aside><a class="brand" href="{{ url_for('dashboard') }}">FUNAAB <b>ONE</b></a>
+<nav>{% for key,title in pages.items() if key!='admin' or student.is_admin %}<a href="/campus/{{ key }}" {% if page==key %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav></aside>
+<main>
+<div class="bar"><a href="{{ url_for('dashboard') }}">← Campus feed</a><a href="{{ url_for('profile',username=student.username) }}">@{{ student.username }}</a></div>
+<header><small>Campus OS &nbsp; / &nbsp; {{ today.strftime('%a %d %b') }}</small><h1>{{ pages[page] }}</h1></header>
+{% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+{% if page=='home' %}
+<div class="row"><a href="{{ url_for('campus_map') }}">Campus radar ↗</a><a href="{{ url_for('academics') }}">Library ↗</a><a href="/campus/study">CBT ↗</a></div>
+<div class="grid">{% for widget in widgets %}<section><small>0{{ loop.index }} / {{ widget }}</small>
+{% if widget=='Planner' %}<h2>{{ tasks|selectattr('state','eq','open')|list|length }} open tasks</h2><p>{{ lectures|length }} weekly lectures</p><a href="/campus/plan">My schedule →</a>
+{% elif widget=='Events' %}<h2>{{ events|length }} upcoming</h2>{% for e in events[:3] %}<p>{{ e.title }} · {{ e.extra.when|replace('T',' ') }}</p>{% endfor %}<a href="/campus/events">Explore events →</a>
+{% elif widget=='Pulse' %}<h2>{{ pulse }} recent posts</h2><p>Last 24 hours · {{ clubs }} communities</p>{% for tag,n in trends %}<a href="{{ url_for('general_search',q='#'+tag,type='posts') }}">#{{ tag }} · {{ n }}</a> {% endfor %}
+{% else %}<h2>{{ listings }} listings</h2><a href="/campus/market">Compare prices →</a>{% endif %}</section>{% endfor %}</div>
+<details><summary>Arrange widgets</summary><form action="/campus/action/home" method="post">{{ fields('widgets') }}
+{% for i in range(4) %}<label>Position {{ i+1 }}<select name="order"><option value="">Hidden</option>{% for name in ['Planner','Events','Pulse','Market'] %}<option {% if widgets[i]==name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endfor %}<button>Save layout</button></form></details>
+{% elif page=='plan' %}
+<div class="grid"><section><h2>Weekly timetable</h2>{{ editor('lecture','Schedule lecture','Course and venue') }}{% for l in lectures %}{{ item(l) }}{% endfor %}</section>
+<section><h2>Assignments</h2>{{ editor('task','Add assignment','Task') }}{% for t in tasks %}{{ item(t) }}{% endfor %}</section></div>
+<button id="remind">Enable 15-minute reminders while open</button><output id="reminder"></output>
+<section><h2>Plan with AI</h2>{{ ask('planner') }}</section>
+{% elif page=='study' %}
+<div class="grid"><section><small>Academic Wrapped · created in this period</small>
+<form method="get"><label>Semester start<input type="date" name="start" required value="{{ start }}"></label><label>End<input type="date" name="end" required value="{{ end }}"></label><button>View semester</button></form><h2>{{ completed }} tasks finished</h2><p>{{ uploads }} resources shared · {{ scheduled }} lectures scheduled</p>
+{% for s in scores[:5] %}<p>{{ s.title }} · {{ s.extra.correct }}/{{ s.extra.total }} · {{ s.created.strftime('%d %b') }}</p>{% endfor %}</section>
+<section><h2>Target CGPA</h2><form id="predict">
+{% for name in ['Current CGPA','Completed units','Target CGPA','Upcoming units'] %}<label>{{ name }}<input type="number" required min="{{ 1 if loop.last else 0 }}" max="{{ 5 if 'CGPA' in name else 1000 }}" step="{{ '0.01' if 'CGPA' in name else 1 }}"></label>{% endfor %}<button>Calculate</button><output></output></form></section></div>
+<section><h2>Practice CBT</h2><p>One question per line. Use question | correct answer | alternative | alternative. Options shuffle on start.</p>
+<form id="cbt"><input name="title" required aria-label="Quiz name" value="Discrete computing"><textarea required aria-label="Questions">How many subsets does a set of 3 elements have? | 8 | 6 | 9
+Which operator is true only when both inputs are true? | AND | OR | XOR
+What is the ceiling of 3.1? | 4 | 3 | 5</textarea><label>Minutes<input type="number" required min="1" max="180" value="5"></label><button>Start timed exam</button></form>
+<form hidden id="exam"></form><output id="result"></output><form method="post" action="/campus/action/study" id="record" hidden>{{ fields('score') }}<input type="hidden" name="title"><input type="hidden" name="total"><input type="hidden" name="correct"><button>Save practice result</button></form></section>
+<section><h2>PDF tutor</h2>{{ ask('pdf') }}</section><a href="{{ url_for('academics') }}">Download notes for offline use ↗</a>
+{% elif page=='rooms' %}
+{{ editor('room','Start a public focus room','Subject','Everyone who joins follows the same 25 minute focus and 5 minute break cycle.') }}
+{% for room in rooms %}<section>{{ item(room) }}<h2 data-start="{{ room.created.isoformat() }}Z"></h2><p>{{ members.get(room.id,0) }} joined</p>{{ action('leave' if room.id in joined else 'join','Leave' if room.id in joined else 'Join',room.id) }}</section>{% endfor %}
+{% elif page=='reels' %}
+<div class="reels">{% for p in videos %}<article><video preload="none" playsinline controls loop src="{{ p.media_url }}"></video><p><a href="{{ url_for('profile',username=p.author.username) }}">@{{ p.author.username }}</a> {{ p.body }}</p></article>{% else %}<p>Share a video on the feed to start the reel.</p>{% endfor %}</div>
+{% elif page=='events' %}
+<a href="{{ url_for('campus_map') }}">Open campus radar ↗</a>
+{{ editor('event','Host an event','Event name') }}{{ editor('activity','Add a radar update','Activity or vendor name','Choose a public venue and enter the time this update expires.') }}
+<div class="grid">{% for e in events %}{{ item(e) }}{% endfor %}{% for r in activities %}{{ item(r) }}{% endfor %}</div>
+{% elif page=='social' %}
+<section><h2>Clubs</h2><a href="{{ url_for('communities',category='Club') }}">Browse or create a club ↗</a>
+{% for club in clubs %}<a href="{{ url_for('community_detail',community_id=club.id) }}">{{ club.name }}</a> {% endfor %}</section>
+<section><h2>Co-authored posts</h2>{{ editor('invite','Invite a co-author','Username','Your draft publishes here only after acceptance.') }}
+{% for r in invitations %}<article>@{{ r.author.username }}<p>{{ r.details }}</p>{{ action('accept','Accept & publish',r.id) }}{{ action('decline','Decline',r.id) }}</article>{% endfor %}
+{% for r in combined %}<article>@{{ r.author.username }} × @{{ r.extra.name }}<p>{{ r.details }}</p>{% if student.id in [r.owner,r.extra.partner] %}{{ action('remove','Unpublish',r.id) }}{% endif %}</article>{% endfor %}</section>
+<section><h2>Anonymous Q&amp;A</h2>{{ editor('question','Ask a question','','Hidden from other students. Moderators can see authors. Posts and replies require approval.') }}
+{% for q in questions %}<article><h3>{{ q.details }}</h3>{{ action('report','Report',q.id) }}
+{% for answer in answers if answer.title==q.id|string %}<p>{{ answer.details }}</p>{{ action('report','Report reply',answer.id) }}{% endfor %}
+<form method="post" action="/campus/action/social">{{ fields('answer',q.id) }}<input required name="details" placeholder="Anonymous reply" aria-label="Reply"><button>Submit for review</button></form></article>{% endfor %}</section>
+{% elif page=='work' %}
+<section><h2>Connect by interest</h2>{{ editor('connect','Set matching interests','Python, film, hackathons','Opt in to matching by sharing comma-separated interests and a short introduction.') }}
+{% if mine %}<p>{{ mine.tags|join(', ') }}</p>{{ action('remove','Opt out',connect_id) }}{% endif %}
+{% for r in matches %}{{ item(r) }}{% else %}<p>No shared interests yet.</p>{% endfor %}</section>
+<div class="grid"><section><h2>Student gigs</h2>{{ editor('gig','List a gig','Role or service') }}{% for r in gigs %}{{ item(r) }}{% endfor %}</section>
+<section><h2>Scholarships & internships</h2><p>Student submissions. Verify with the awarding institution.</p>{{ editor('opportunity','Share opportunity','Programme name') }}{% for r in opportunities %}{{ item(r) }}{% endfor %}</section></div>
+{% elif page=='market' %}
+<section><h2>Vendor dashboard</h2>{% set sold=inventory|selectattr('status','eq','sold')|list %}<p>{{ sold|length }} marked sold · ₦{{ sold|sum(attribute='price') }} in listed prices · {{ inventory|selectattr('status','eq','active')|list|length }} active</p>
+<a href="{{ url_for('market_place') }}">Manage inventory ↗</a> <a href="{{ url_for('messages_inbox') }}">Enquiries ↗</a></section>
+<section><h2>Compare prices</h2><form><input name="q" value="{{ term }}" placeholder="Item or meal" aria-label="Product"><button>Lowest first</button> <button name="food" value="1">Food directory</button></form></section>
+<div class="grid">{% for r in offers %}<article><small>{{ r.category }}</small><h3>{{ r.title }} · ₦{{ r.price }}</h3><p>{{ r.description }}</p>{{ contact(r.seller,'Enquire') }}</article>{% endfor %}</div>
+{% elif page=='profile' %}
+<section><h2>Your profile</h2><p>{{ campus_badges(student.id)|join(' · ') or 'Share a study resource to earn your first badge.' }}</p>
+<form action="/campus/action/profile" method="post">{{ fields('style') }}<select name="title" aria-label="Accent">{% for color in ['mint','iris','amber'] %}<option {% if prefs.palette==color %}selected{% endif %}>{{ color }}</option>{% endfor %}</select>
+<label><input type="checkbox" name="motion" {% if prefs.motion %}checked{% endif %}> Animate profile accent</label><button>Save theme</button></form>
+<a href="{{ url_for('edit_profile') }}">Edit banner & bio ↗</a></section>
+{{ editor('project','Publish portfolio project','Project name','Public on the web, including to people without an account. Your full name and username will be visible.') }}
+{% if projects %}<a href="{{ url_for('showcase',username=student.username) }}">View public portfolio ↗</a>{% endif %}{{ projects_grid() }}
+{% elif page=='privacy' %}
+<section><h2>Close friends</h2>{{ editor('friend','Add friend','Username','This controls story visibility inside the app. Anyone with a direct media URL can still share it.') }}
+{% for friend in friends %}<p>@{{ friend.username }}</p>{{ action('unfriend','Remove',friend.id) }}{% endfor %}</section>
+<section><h2>Devices</h2>{% if not active %}<p>Sign in again to register this browser.</p>{% endif %}
+{% for d in devices %}<article>{{ d.label }}<p>Signed in {{ d.created.strftime('%d %b %Y %H:%M') }} UTC</p>{% if d==active %}Current browser{% else %}{{ action('revoke','Sign out',d.id) }}{% endif %}</article>{% endfor %}
+{% if public_key and active %}<button id="push" data-key="{{ public_key }}">Toggle message notifications</button><output></output>{% else %}<p>Push needs a registered device and server configuration.</p>{% endif %}</section>
+<section><h2>Authenticator app</h2>
+{% if configured and active %}{% if setup %}<p>Save this manual setup key privately and keep a secure backup before enabling. Use time-based codes.</p><code>{{ setup }}</code>{% endif %}
+<form action="/campus/action/privacy" method="post">{{ fields('disable' if factor and factor.enabled else 'confirm' if setup else 'factor') }}
+<input required type="password" name="password" placeholder="Current password" aria-label="Current password">
+{% if factor %}<input name="code" required placeholder="6-digit authenticator code" aria-label="Authenticator code">{% endif %}
+<button>{{ 'Disable' if factor and factor.enabled else 'Confirm and sign out other devices' if setup else 'Set up two-factor login' }}</button></form>
+{% else %}<p>Requires server configuration and a registered device.</p>{% endif %}</section>
+{% elif page=='admin' %}
+<section><h2>Moderation queue</h2>{% for r in reviews %}<article><small>{{ r.state }} · {{ r.kind }} · @{{ r.author.username }}</small><p>{{ r.details }}</p><p>{{ r.extra.review }}</p>{{ action('review','Request Groq review',r.id) }}{{ action('approve','Approve',r.id) }}{{ action('reject','Reject',r.id) }}</article>{% endfor %}</section>
+<div class="grid"><section><h2>7-day performance</h2><p>5% sample of non-5xx responses</p>{% for route,n,ms in metrics %}<p>{{ route }} · {{ n }} hits · {{ ms|round|int }} ms avg</p>{% endfor %}</section><section><h2>Feature adoption</h2>{% for kind,n in adoption %}<p>{{ kind }} · {{ n }} contributors</p>{% endfor %}</section><section><h2>Latest server errors</h2>{% for r in failures %}<p>{{ r.created }} · {{ r.route }} · {{ r.status }}</p>{% endfor %}</section></div>
+{% endif %}</main>{% endif %}</body></html>

@@ -1,3 +1,4 @@
+import secrets
 import os
 import re
 from collections import Counter
@@ -21,7 +22,9 @@ from flask_login import (
     LoginManager, UserMixin, current_user, login_required,
     login_user, logout_user
 )
-from flask_sqlalchemy import SQLAlchemy
+import sys
+import campus as tools
+from campus import db
 from dotenv import load_dotenv
 from groq import Groq
 import cloudinary
@@ -50,9 +53,9 @@ _secret = os.environ.get("SECRET_KEY")
 if not _secret and os.environ.get("VERCEL"):
     raise RuntimeError("SECRET_KEY must be configured in the Vercel environment variables.")
 if not _secret:
-    app.logger.warning("SECRET_KEY not set - using an insecure development-only key.")
+    app.logger.warning("SECRET_KEY not set - using a temporary development key; sessions reset on restart.")
 
-app.config["SECRET_KEY"] = _secret or "dev-only-change-me"
+app.config["SECRET_KEY"] = _secret or secrets.token_bytes(32)
 _database_url = os.environ.get("DATABASE_URL", "sqlite:///funaab_one.db").strip()
 # Supabase may provide postgres:// or postgresql:// URLs; psycopg 3 is installed in production.
 if _database_url.startswith("postgres://"):
@@ -94,7 +97,7 @@ if os.environ.get("FLASK_HTTPS_ONLY") == "1" or os.environ.get("VERCEL"):
     # Vercel is always HTTPS, so the secure flag is safe there.
     app.config["SESSION_COOKIE_SECURE"] = True
 
-db = SQLAlchemy(app)
+db.init_app(app)
 csrf = CSRFProtect(app)
 
 login_manager = LoginManager()
@@ -837,6 +840,13 @@ class AdminAction(db.Model):
 @login_manager.user_loader
 def load_user(user_id):
     try:
+        from flask import session
+        token = session.get("campus_device")
+        if token and not tools.Device.query.filter_by(owner=int(user_id), token=token).first():
+            return None
+        if not token:
+            # Legacy sessions reauthenticate once so every device can be revoked.
+            return None
         return db.session.get(User, int(user_id))
     except (ValueError, TypeError):
         return None
@@ -1696,6 +1706,9 @@ def login():
             403,
         )
 
+    if not tools.sign_in(user):
+        return render_template("login.html", identifier=identifier,
+            error="Enter a fresh authenticator code. After five failures wait five minutes."), 401
     login_user(user)
     flash(f"Welcome back, {user.full_name}!", "success")
 
@@ -1710,6 +1723,7 @@ def login():
 @app.route("/logout", methods=["POST"])
 @login_required
 def logout():
+    tools.sign_out()
     logout_user()
     flash("You have been logged out.", "success")
     return redirect(url_for("login"))
@@ -2403,7 +2417,7 @@ def dashboard():
 
     now_utc = utcnow()
     story_query = select(Story).options(joinedload(Story.author)).join(User).where(
-        Story.expires_at > now_utc, User.is_suspended.is_(False)
+        tools.audience(Story, current_user.id), Story.expires_at > now_utc, User.is_suspended.is_(False)
     )
     if hidden_user_ids:
         story_query = story_query.where(Story.user_id.not_in(hidden_user_ids))
@@ -2566,6 +2580,9 @@ def create_story():
             expires_at=utcnow() + timedelta(hours=24),
         )
         db.session.add(story)
+        if request.form.get('circle'):
+            db.session.flush()
+            db.session.add(tools.PrivateStory(story=story.id))
         db.session.commit()
         flash("Your story is live for 24 hours!", "success")
     except Exception:
@@ -2578,7 +2595,7 @@ def create_story():
 @app.route("/stories/<int:story_id>/view", methods=["POST"])
 @login_required
 def view_story(story_id):
-    story = db.session.get(Story, story_id)
+    story = Story.query.filter(Story.id == story_id, tools.audience(Story, current_user.id)).first()
     if story is None or story.expires_at <= utcnow():
         abort(404)
     if story.user_id != current_user.id and users_blocked_between(current_user.id, story.user_id):
@@ -2659,7 +2676,7 @@ def profile(username):
         ) is not None
 
     return render_template(
-        "profile.html",
+        "profile.html", showcase=tools.entries("project",profile_user.id).first(),
         student=current_user,
         profile_user=profile_user,
         posts=user_posts,
@@ -3745,7 +3762,12 @@ def conversation_view(conversation_id):
                     if member.user_id != current_user.id:
                         create_notification(member.user_id, current_user.id, "message", "conversation",
                                             conversation_id=conversation.id)
+                recipients = [m.user_id for m in conversation.members if m.user_id != current_user.id]
                 db.session.commit()
+                try:
+                    tools.notify_chat(conversation_id, recipients)
+                except Exception:
+                    app.logger.warning("Live notifications unavailable")
                 if request.headers.get("X-Requested-With") == "XMLHttpRequest":
                     return {"ok": True, "message": "Message sent."}
                 return redirect(url_for("conversation_view", conversation_id=conversation.id))
@@ -5547,6 +5569,8 @@ def migrate_optional_profile_columns():
 # Vercel imports this module instead of running it as __main__.
 # Create tables on the first serverless initialization so a fresh Supabase
 # database is ready for registration/login. This does not import SQLite data.
+tools.install(sys.modules[__name__])
+
 if os.environ.get("VERCEL"):
     with app.app_context():
         db.create_all()

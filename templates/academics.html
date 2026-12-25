@@ -79,7 +79,7 @@
     </section>
     <div class="library-toolbar"><div><h2>Explore the library</h2><p>Search, filter and sort course resources without reloading the page.</p></div><div class="library-tools"><input class="field live-search" id="material-live-search" type="search" placeholder="Filter visible results…" aria-label="Filter visible materials"><select class="field sort-select" id="material-sort" aria-label="Sort materials"><option value="newest">Newest first</option><option value="popular">Most downloaded</option><option value="title">Title A–Z</option><option value="size">Largest file</option></select><span class="results-count" id="material-results-count" aria-live="polite">{{ materials|length }} materials</span></div></div>
     <div class="filter-chips" role="group" aria-label="Filter by document type"><button class="filter-chip" type="button" data-kind="all" aria-pressed="true">All files</button><button class="filter-chip" type="button" data-kind="pdf" aria-pressed="false">PDFs</button><button class="filter-chip" type="button" data-kind="slides" aria-pressed="false">Slides</button><button class="filter-chip" type="button" data-kind="office" aria-pressed="false">Office docs</button></div>
-    <section class="grid" id="academic-material-grid">{% for material in materials %}<article class="material" data-title="{{ material.title|lower|e }}" data-course="{{ (material.course_code ~ ' ' ~ material.course_name)|lower|e }}" data-department="{{ material.department|lower|e }}" data-level="{{ material.level|e }}" data-description="{{ material.description|lower|e }}" data-extension="{{ material.file_extension|lower|e }}" data-downloads="{{ material.downloads }}" data-size="{{ material.file_size }}" data-created="{{ material.created_at.timestamp() }}"><div class="fileicon">{{ material.file_extension[1:]|upper }}</div><div class="details"><div class="tags"><span class="tag">{{ material.department }}</span><span class="tag">{{ material.level }} Level</span><span class="tag">{{ (material.file_size / 1024)|round|int }} KB</span></div><h2>{{ material.title }}</h2><div class="course">{{ material.course_code }}{% if material.course_name %} · {{ material.course_name }}{% endif %}</div>{% if material.description %}<div class="description">{{ material.description }}</div>{% endif %}<div class="meta">Uploaded by {{ material.uploader.full_name or material.uploader.username }} · {{ material.created_at|timeago }} · {{ material.downloads }} downloads</div><div class="actions"><a class="btn primary" href="{{ url_for('download_academic_material', material_id=material.id) }}">↓ Download file</a>{% if material.user_id==student.id or student.is_admin %}<span class="tag" style="align-self:center">Your upload</span>{% endif %}</div></div></article>{% else %}<div class="panel empty"><div style="font-size:35px">📚</div><h2>No materials found</h2><p>Try another search or be the first to upload a course document.</p></div>{% endfor %}</section>
+    <section class="grid" id="academic-material-grid">{% for material in materials %}<article class="material" data-title="{{ material.title|lower|e }}" data-course="{{ (material.course_code ~ ' ' ~ material.course_name)|lower|e }}" data-department="{{ material.department|lower|e }}" data-level="{{ material.level|e }}" data-description="{{ material.description|lower|e }}" data-extension="{{ material.file_extension|lower|e }}" data-downloads="{{ material.downloads }}" data-size="{{ material.file_size }}" data-created="{{ material.created_at.timestamp() }}"><div class="fileicon">{{ material.file_extension[1:]|upper }}</div><div class="details"><div class="tags"><span class="tag">{{ material.department }}</span><span class="tag">{{ material.level }} Level</span><span class="tag">{{ (material.file_size / 1024)|round|int }} KB</span></div><h2>{{ material.title }}</h2><div class="course">{{ material.course_code }}{% if material.course_name %} · {{ material.course_name }}{% endif %}</div>{% if material.description %}<div class="description">{{ material.description }}</div>{% endif %}<div class="meta">Uploaded by {{ material.uploader.full_name or material.uploader.username }} · {{ material.created_at|timeago }} · {{ material.downloads }} downloads</div><div class="actions"><a class="btn primary" href="{{ url_for('download_academic_material', material_id=material.id) }}">↓ Download file</a><button type="button" class="btn" data-save="{{ material.original_filename }}">Save offline</button>{% if material.user_id==student.id or student.is_admin %}<span class="tag" style="align-self:center">Your upload</span>{% endif %}</div></div></article>{% else %}<div class="panel empty"><div style="font-size:35px">📚</div><h2>No materials found</h2><p>Try another search or be the first to upload a course document.</p></div>{% endfor %}</section>
   </main>
   <nav class="mobile-nav"><a href="{{ url_for('dashboard') }}">⌂ Feed</a><a href="{{ url_for('general_search') }}">⌕ Search</a><a class="active" href="{{ url_for('academics') }}">📚 Academics</a><a href="{{ url_for('messages_inbox') }}">✉ Messages</a><a href="{{ url_for('profile', username=student.username) }}">◎ Profile</a></nav>
 </div>
@@ -133,4 +133,23 @@
 })();
 </script>
 {% include '_smart_notifications.html' %}
-</body></html>
+<script>
+for(const button of document.querySelectorAll('[data-save]')){
+  button.onclick=async()=>{
+    const link=button.previousElementSibling;
+    button.disabled=true;
+    try{
+      const response=await fetch(link.href);
+      if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw Error();
+      const asset=await response.blob();
+      const anchor=document.createElement('a');
+      anchor.href=URL.createObjectURL(asset);
+      anchor.download=button.dataset.save;
+      anchor.click();
+      setTimeout(()=>URL.revokeObjectURL(anchor.href),60000);
+      button.textContent='Check Downloads';
+    }catch{button.textContent='Open Download file and save manually';}
+    finally{button.disabled=false;}
+  };
+}
+</script></body></html>
