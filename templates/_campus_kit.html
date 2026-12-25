@@ -1,0 +1,41 @@
+<nav class="kit-grid" aria-label="Campus tools">
+{% for title, destination, path in [
+ ('Study AI',url_for('ai_assistant',mode='study'),'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2Z'),
+ ('Past papers',url_for('academics',kind='past'),'M5 3H15L19 7V21H5ZM9 11H15M9 15H15'),
+ ('CGPA','#grades','M5 3H19V21H5ZM9 7H15M9 12H10M14 12H15M9 16H10M14 16H15'),
+ ('Housing',url_for('market_place',category='Accommodation'),'M2 11L12 3L22 11M5 9V21H19V9M10 21V14H14V21'),
+ ('Lost & found',url_for('dashboard',board='all'),'M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10Z'),
+ ('Settings','#kit-settings','M3 7H8M12 7H21M3 17H12M16 17H21M8 4V10H12V4ZM12 14V20H16V14Z')] %}
+<a href="{{ destination }}" {% if destination.startswith('#') %}data-dialog="{{ destination[1:] }}"{% endif %}>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg>{{ title }}</a>
+{% endfor %}
+</nav>
+{% if board %}
+<section class="kit-board"><strong>Lost &amp; found</strong>
+<nav class="kit-row"><a href="?board=all">All</a><a href="?board=lost">Lost</a><a href="?board=found">Found</a><a href="{{ url_for('dashboard') }}">Exit board</a></nav>
+<p>Describe the item and general area. Keep identifying details private for verification. Remove the tag when resolved.</p>
+<div class="kit-row"><button data-tag="#lost ">I lost something</button><button data-tag="#found ">I found something</button></div></section>
+{% elif trends %}
+<nav class="kit-row" aria-label="Campus trends"><strong>Trending · 7d</strong>
+{% for tag,count in trends %}<a href="{{ url_for('general_search',type='posts',q='#'+tag) }}">#{{ tag }} · {{ count }}</a>{% endfor %}</nav>
+{% endif %}
+<dialog class="kit-modal" id="kit-settings" aria-labelledby="kit-heading">
+<button class="kit-close" aria-label="Close">×</button><h2 id="kit-heading">Campus settings</h2>
+<p>Data saver slows feed refreshes and waits for a tap before loading post photos. Changing it reloads this page.</p>
+<button id="kit-saver" aria-pressed="{{ 'true' if request.cookies.get('campusSaver') == '1' else 'false' }}">Data saver · {{ 'On' if request.cookies.get('campusSaver') == '1' else 'Off' }}</button>
+<h3>Install FUNAAB ONE</h3><p>Use Install app in your browser menu, or Share → Add to Home Screen in Safari.</p>
+{% if current_user.is_admin %}<a href="{{ url_for('admin_dashboard') }}">Open admin dashboard →</a>{% endif %}
+</dialog>
+<dialog class="kit-modal" id="grades" aria-labelledby="grades-heading">
+<button class="kit-close" aria-label="Close">×</button><h2 id="grades-heading">Calculate CGPA</h2>
+<p>Five-point estimate · A 5, B 4, C 3, D 2, E 1, F 0. Leave both previous totals at zero for your first semester.</p>
+<form id="grade-form">
+<div class="kit-pair"><label>Previous CGPA<input id="prev-grade" type="number" min="0" max="5" step="any" value="0" required></label>
+<label>Previous units<input id="prev-units" type="number" min="0" max="1000" value="0" required></label></div>
+<div id="grade-rows"></div>
+<template id="grade-template"><div class="kit-course">
+<input aria-label="Course" placeholder="Course"><input aria-label="Units" type="number" min="1" max="99" required placeholder="Units">
+<select aria-label="Grade" required><option value="">Grade</option>{% for grade in 'ABCDEF' %}<option value="{{ 5-loop.index0 }}">{{ grade }}</option>{% endfor %}</select><button type="button" aria-label="Remove course">−</button>
+</div></template>
+<button type="button" id="grade-add">＋ Course</button> <button>Calculate</button>
+<output id="grade-result" aria-live="polite"></output></form></dialog>

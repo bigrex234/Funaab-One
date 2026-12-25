@@ -1,0 +1,9 @@
+{
+  "name": "FUNAAB ONE", "short_name": "FUNAAB",
+  "id": "/", "start_url": "/dashboard", "scope": "/",
+  "display": "standalone", "background_color": "#091815", "theme_color": "#0b483d",
+  "icons": [
+    {"src":"one-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"one-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

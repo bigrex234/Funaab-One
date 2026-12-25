@@ -12,7 +12,7 @@
         const fewCores = Number(nav.hardwareConcurrency || 8) <= 4;
         const saveData = Boolean(nav.connection && nav.connection.saveData);
         const slowNetwork = Boolean(nav.connection && /2g/.test(nav.connection.effectiveType || ''));
-        if (lowMemory || fewCores || saveData || slowNetwork) document.documentElement.classList.add('funaab-lite');
+        if (document.cookie.includes("campusSaver=1") || lowMemory || fewCores || saveData || slowNetwork) document.documentElement.classList.add('funaab-lite');
       })();
     </script>
     <title>Campus Feed | FUNAAB ONE</title>
@@ -743,6 +743,10 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='15') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-campus.css', v='1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='campus-kit.css') }}">
+<link rel="manifest" href="/static/campus.webmanifest">
+<link rel="apple-touch-icon" href="/static/one-192.png">
+<script src="/static/campus-kit.js" defer></script>
 </head>
 
 <body class="fo-redesign fo-dashboard">
@@ -835,13 +839,14 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 
         <div class="layout">
             <section class="fo-feed-column">
-        <section class="welcome-panel" aria-label="Welcome">
-            <div><p class="welcome-kicker">FUNAAB · CAMPUS LIFE</p>
-                <h2>{{ 'Good morning' if campus_now.hour < 12 else ('Good afternoon' if campus_now.hour < 17 else 'Good evening') }}, {{ (student.full_name or student.username).split()[0] }} 👋</h2>
-                <p>Your campus, all in one place. What’s new today?</p></div>
-            <div class="welcome-actions"><a href="#postForm">＋ Share an update</a><a href="{{ url_for('general_search') }}">Discover people</a><a href="{{ url_for('calls_live') }}">Join a live room</a></div>
+        <section id="campus-hero" class="welcome-panel" aria-label="Welcome">
+            <div><p class="welcome-kicker">{{ campus_now.strftime('%A · %d %B') }}</p>
+                <h2>{{ 'Good morning' if campus_now.hour < 12 else ('Good afternoon' if campus_now.hour < 17 else 'Good evening') }}, {{ (student.full_name or student.username).split()[0] }}</h2>
+                <p>What’s happening at FUNAAB?</p></div>
+            <div class="welcome-actions"><a href="#postForm">＋ Share an update</a><button type="button" data-open="pollModeBtn">Create poll</button><button type="button" data-open="openStoryCreator">Add story</button></div>
         </section>
 
+        {% include '_campus_kit.html' %}
         <!-- Campus Stories -->
         <section class="stories-panel glass-panel" aria-label="Campus Stories">
             <div class="stories-heading">
@@ -998,7 +1003,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                 </div>
 
                 <div class="feed-title">
-                    <h2>{{ 'For You' if feed_mode == 'for-you' else 'Latest from campus' }}</h2>
+                    <h2>{{ 'Lost & found' if board else 'For You' if feed_mode == 'for-you' else 'Latest from campus' }}</h2>
                     <span class="feed-label">{{ 'Picked for your campus interests' if feed_mode == 'for-you' else 'Community updates · newest first' }}</span>
                 </div>
                 <div class="composer-mode-row" role="group" aria-label="Choose feed order" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;">
@@ -1107,13 +1112,17 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                                         {% if post.media_type == 'video' %}
                                             {% set poster_url = post.media_url[:-4] ~ '.jpg' if post.media_url.endswith('.mp4') else '' %}
                                             <video controls playsinline preload="none"
-                                                   {% if poster_url %}poster="{{ poster_url }}"{% endif %}>
+                                                   {% if poster_url and request.cookies.get('campusSaver') != '1' %}poster="{{ poster_url }}"{% endif %}>
                                                 <source src="{{ post.media_url }}" type="video/mp4">
                                                 Your browser does not support this video.
                                             </video>
                                         {% elif post.media_type == 'image' %}
+                                            {% if request.cookies.get('campusSaver') == '1' %}
+                                            <button class="kit-load" type="button" data-photo="{{ post.media_url }}">Load photo</button>
+                                            {% else %}
                                             <img src="{{ post.media_url }}"
                                                  alt="Photo shared by {{ post.author.full_name }}" loading="lazy" decoding="async">
+                                            {% endif %}
                                         {% endif %}
                                     </div>
                                 {% endif %}
@@ -2032,7 +2041,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     media.innerHTML = '';
     const el = document.createElement(item.media_type === 'video' ? 'video' : 'img');
     el.src = item.media_url;
-    if (item.media_type === 'video') { el.controls = true; el.autoplay = true; el.playsInline = true; }
+    if (item.media_type === 'video') { el.controls = true; el.autoplay = !document.cookie.includes("campusSaver=1"); el.playsInline = true; }
     el.alt = item.caption || 'Campus story';
     media.appendChild(el);
     document.getElementById('storyViewerCaption').textContent = item.caption;
@@ -2069,6 +2078,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
   const updateUrl = new URL('{{ url_for("feed_updates") }}', window.location.origin);
 
   async function checkForPosts() {
+    if (new URLSearchParams(location.search).has("board")) return;
     if (checking || loading || document.visibilityState !== 'visible') return;
     checking = true;
     try {
