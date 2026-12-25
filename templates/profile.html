@@ -491,7 +491,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-glass.css', v='15') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-aurora.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='funaab-campus.css', v='1') }}">
-</head>
+<link rel="stylesheet" href="/static/studio.css"></head>
 <body class="fo-redesign fo-profile">
   <div class="shell">
     <header class="topbar">
@@ -518,6 +518,14 @@
     {% endwith %}
 
     <main>
+      {% set look = campus_setting('style',profile_user.id) %}
+      {% set awards = campus_badges(profile_user.id) %}
+      {% if awards or showcase or student.id==profile_user.id or look %}
+      <div class="os-accent {{ look.palette }} {{ 'motion' if look.motion else '' }}">
+        {{ awards|join(' · ') }}
+        {% if showcase %}<a href="{{ url_for('showcase',username=profile_user.username) }}">Portfolio ↗</a>{% endif %}
+        {% if student.id==profile_user.id %}<a class="os-entry" href="/campus/profile">Customize profile</a>{% endif %}
+      </div>{% endif %}
       <section class="profile-card" aria-labelledby="profile-name">
         <div class="cover">
           {% if profile_user.cover_photo %}<img class="cover-photo" src="{{ profile_user.cover_photo|e }}" alt="{{ profile_user.full_name or profile_user.username }}'s cover photo" loading="lazy" decoding="async">{% endif %}

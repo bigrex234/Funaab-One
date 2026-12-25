@@ -10,3 +10,8 @@ python-dotenv>=1.0,<2.0
 groq
 qrcode>=7.4,<9.0
 livekit-api>=1.0,<2.0
+
+cryptography>=44
+pypdf>=6,<7
+pusher>=3.3,<4
+pywebpush>=2,<3

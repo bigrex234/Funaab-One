@@ -51,7 +51,7 @@
       <div class="top-actions"><button class="btn" type="button" onclick="openListing('wanted')">＋ Post what I need</button><button class="btn primary" type="button" onclick="openListing('sale')">＋ Sell an item</button></div>
     </header>
 
-    <nav class="kit-row"><a href="?category=Accommodation">Accommodation</a><a href="?category=Roommates">Roommates</a><a href="{{ url_for('market_place') }}">All listings</a></nav>
+    <nav class="kit-row"><a href="/campus/market">Vendor dashboard & prices</a><a href="/campus/market?food=1">Food</a><a href="?category=Accommodation">Accommodation</a><a href="?category=Roommates">Roommates</a><a href="{{ url_for('market_place') }}">All listings</a></nav>
 {% if category_filter in ['Accommodation','Roommates'] %}<h2>{{ category_filter }}</h2><p>Search by area. Include rent period and general area, never your exact address. Inspect before paying.</p>{% endif %}
 <section class="panel" aria-label="Search marketplace">
       <form method="get" action="{{ url_for('market_place') }}" class="search-row">

@@ -7,3 +7,12 @@ self.addEventListener('fetch', event => {
     {headers: {'Content-Type':'text/html; charset=utf-8'}}
   )));
 });
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('FUNAAB ONE', {
+    body: 'You have a new message.', tag: 'messages', icon: '/static/one-192.png', data: '/messages'
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data || '/campus/plan'));
+});
