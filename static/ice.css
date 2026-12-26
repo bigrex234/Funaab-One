@@ -144,3 +144,73 @@ html.ice body.fo-conversation .top .call-action span{font-size:12px}
 html.ice .notice.unread .avatar{outline:2px solid var(--ice-accent);outline-offset:2px}
 html.ice.ice-lite body.fo-redesign.fo-redesign :is(.sidebar,.dock,.topbar,.card,.top,.menu,.attach-menu,.theme-menu,.sheet,.post,.dialog,.glass-panel,.bubble,.panel,.avatar,.send,.notice,.form-panel,.nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media(max-width:370px){.ice-tour a{margin:2px 0;font-size:11px}.cut-grid button{font-size:10px}}
+
+/* Silk surfaces. Default dark palette only, so custom palettes still work. */
+html.ice[data-fo-theme=emerald]:not([data-theme=light]):not([data-fo-mode=night]){
+ --ice-sheet:#15171ff7;--ice-edge:#ffffff20;--ice-ink:#f6f6fc;--ice-muted:#bcbfce
+}
+html.ice[data-fo-theme=emerald]:not([data-theme=light]):not([data-fo-mode=night]) body.fo-redesign.fo-redesign{
+ --campus-bg:#090a0f;--campus-surface:#14151d;--campus-raised:#1d1f29;--campus-line:#ffffff1a;
+ --campus-muted:#b3b6c6;--campus-text:#f8f9ff;
+ background:radial-gradient(ellipse 710px 620px at 6% 0,#353550,transparent),
+ radial-gradient(ellipse 560px 500px at 96% 220px,#152e35,transparent),var(--campus-bg)!important
+}
+html.ice body.fo-redesign.fo-redesign :is(.sidebar,.topbar,.dock,.theme-menu,.attach-menu,.top),
+html.ice body.studio aside{
+ background-image:radial-gradient(ellipse 96% 160px at 12% 0,#aaaaff24,transparent),linear-gradient(112deg,#ffffff0b,transparent 55%,#98ffea08)!important;
+ box-shadow:inset 0 1px 0 #ffffff24,inset 0 -1px 0 #0001,0 10px 28px #05051924!important
+}
+html.ice:not(.ice-lite) body.fo-redesign.fo-redesign :is(.topbar,.dock,.top){
+ backdrop-filter:blur(12px) saturate(135%)!important;-webkit-backdrop-filter:blur(12px) saturate(135%)!important
+}
+html.ice body.fo-dashboard.fo-dashboard .sidebar .nav a.active{
+ background:linear-gradient(110deg,#9195cf21,#b2b6e00c),var(--campus-raised)!important;
+ box-shadow:inset 0 1px 0 #fff3,inset 0 0 0 1px var(--ice-edge),0 5px 14px #0001!important;
+ color:var(--campus-text)!important
+}
+html.ice body.fo-dashboard .sidebar .nav a.active:after{
+ content:"";margin-left:auto;width:3px;height:14px;border-radius:4px;background:var(--campus-accent)
+}
+html.ice body.fo-redesign.fo-redesign :is(.stories-panel,.composer,.tool-card,.listing,.community-card,.material,.developer-card,.profile-card,.conversation-card,.notice:not(.unread)),
+html.ice body.fo-dashboard #feedPosts>article.post,
+html.ice body.fo-dashboard.fo-redesign :is(.kit-grid a,.ice-tour){
+ background-image:linear-gradient(125deg,#b4bdff0e,transparent 48%,#8fffee06)!important;
+ border-color:var(--campus-line)!important;box-shadow:inset 0 1px 0 #ffffff0f!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+html.ice body.fo-dashboard #campus-hero{
+ background:radial-gradient(ellipse 65% 145% at 98% 0,#8675ba,transparent 86%),linear-gradient(116deg,#111427 19%,#292c4a 62%,#176360)!important;
+ box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 1px #ffffff18,0 10px 25px #080a191c!important
+}
+html.ice body.fo-dashboard #campus-hero:before{
+ content:"";inset:-15% -8% -12% 15%;width:auto;height:auto;opacity:1;
+ background:
+ radial-gradient(ellipse 61% 88% at 99% 105%,#111226 14%,#305866 46%,#a1ffe3 60%,#a8fbf870 60.6%,transparent 69%),
+ radial-gradient(ellipse 88% 128% at 15% -39%,transparent 63%,#abaff82a 72%,#c2c6ff9c 79%,#eceaff 79.3%,#6c6ab7 80%,#41377d70 89%,transparent 98%),
+ radial-gradient(ellipse 64% 108% at 100% -15%,#aba4e6 9%,#6e66b7 60%,#ddcfff 65%,transparent 77%);
+ mask-image:linear-gradient(95deg,transparent 8%,#0004 37%,#000 70%);pointer-events:none
+}
+html.ice body.fo-dashboard #campus-hero .welcome-kicker{color:var(--ice-accent)!important}
+html.ice body.fo-dashboard #campus-hero h2{font-weight:730;letter-spacing:-.05em;max-width:21ch;text-shadow:0 2px 10px #070d2599}
+html.ice body.fo-dashboard #campus-hero p:not(.welcome-kicker){color:#f1f1ff!important}
+html.ice body.fo-dashboard #campus-hero .welcome-actions button{
+ background:linear-gradient(125deg,#ffffff21,transparent),#11142bbb!important;
+ border-color:#ffffff54!important;box-shadow:inset 0 1px 0 #ffffff21!important
+}
+html.ice body.fo-dashboard .kit-row{scrollbar-width:none}
+html.ice body.fo-dashboard .kit-row::-webkit-scrollbar{display:none}
+html.ice body.fo-dashboard .dock .dock-create{box-shadow:inset 0 2px 0 #fff7,0 4px 16px #05051936!important}
+@keyframes silkFold{from{transform:translate3d(7%,6%,0) rotate(-5deg) scale(1.07);opacity:.55}to{transform:none;opacity:1}}
+@keyframes silkOpen{from{transform:translateY(8px);opacity:.45}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body.fo-dashboard #campus-hero:before{animation:silkFold 1.15s cubic-bezier(.2,.72,.2,1) 1}
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(dialog[open],.theme-menu,.attach-menu){animation:silkOpen .23s cubic-bezier(.2,.72,.2,1)}
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(.kit-grid a,.welcome-actions a,.welcome-actions button,.nav a,.dock a,.tool-card){
+  transition:scale .24s cubic-bezier(.18,.8,.25,1),translate .24s ease-out!important
+ }
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(.kit-grid a,.welcome-actions a,.welcome-actions button,.nav a,.dock a,.tool-card):active{scale:.965}
+ @media(hover:hover) and (pointer:fine){
+  html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(.kit-grid a,.welcome-actions a,.welcome-actions button,.tool-card):hover{translate:0 -2px}
+ }
+}
+html.ice[data-fo-motion=reduced]::view-transition-old(root),html.ice[data-fo-motion=reduced]::view-transition-new(root){animation:none}
