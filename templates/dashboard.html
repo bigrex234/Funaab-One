@@ -747,7 +747,19 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 <link rel="manifest" href="/static/campus.webmanifest">
 <link rel="apple-touch-icon" href="/static/one-192.png">
 <script src="/static/campus-kit.js" defer></script>
-<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script></head>
+<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script><style>
+/* Minimal mode simplifies navigation without removing the publishing controls. */
+body.fo-dashboard #campus-hero a[href="#postForm"],
+body.fo-dashboard .dock a.dock-create[href="#postForm"] {display:inline-flex!important}
+#postForm {scroll-margin-top:105px}
+html[data-fo-mode="minimal"]:not([data-fo-hide-composer="1"]) #feedComposer,
+body.fo-dashboard #feedComposer.revealed {display:flex!important}
+html[data-fo-mode="minimal"]:not([data-fo-hide-stories="1"]) #feedStories,
+body.fo-dashboard #feedStories.revealed {display:block!important}
+#showStories {display:none;margin-bottom:14px}
+html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hidden]) {display:inline-flex!important}
+</style>
+</head>
 
 <body class="fo-redesign fo-dashboard">
 
@@ -849,7 +861,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 
         {% include '_campus_kit.html' %}
         <!-- Campus Stories -->
-        <section class="stories-panel glass-panel" aria-label="Campus Stories">
+        <button type="button" class="btn" id="showStories" aria-controls="feedStories">Show campus stories</button>
+        <section id="feedStories" class="stories-panel glass-panel" aria-label="Campus Stories">
             <div class="stories-heading">
                 <div>
                     <h2>Campus Stories <span class="stories-live-dot"></span></h2>
@@ -937,7 +950,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
         <script type="application/json" id="storyData">{{ story_json | tojson }}</script>
 
                 <!-- Create post -->
-                <div class="card composer">
+                <div class="card composer" id="feedComposer">
                     <a class="avatar" href="{{ url_for('profile', username=student.username) }}"
                        aria-label="View your profile">
                         {% if student.profile_picture %}
@@ -1597,6 +1610,29 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     // Post character counter and media attachment
     const postForm = document.getElementById("postForm");
     const postBody = document.getElementById("postBody");
+    function revealComposer() {
+        document.getElementById('feedComposer').classList.add('revealed');
+    }
+    function openPost() {
+        revealComposer();
+        postForm.scrollIntoView({block:'start'});
+        postBody.focus({preventScroll:true});
+    }
+    document.querySelectorAll('a[href="#postForm"]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            openPost();
+        });
+    });
+    document.getElementById('pollModeBtn').addEventListener('click', revealComposer);
+    document.querySelectorAll('[data-tag]').forEach(btn => btn.addEventListener('click', revealComposer));
+    if (location.hash === '#postForm') openPost();
+    window.addEventListener('hashchange', () => { if (location.hash === '#postForm') openPost(); });
+    document.getElementById('showStories').onclick = event => {
+        document.getElementById('feedStories').classList.add('revealed');
+        event.currentTarget.hidden = true;
+        document.getElementById('openStoryCreator').focus({preventScroll:true});
+    };
     const counter = document.getElementById("counter");
     const postBtn = document.getElementById("postBtn");
     const mediaInput = document.getElementById("mediaInput");
@@ -1815,7 +1851,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
         try { result = await response.json(); } catch (_) {}
         if (!response.ok || !result.ok) throw new Error(result.error || "Could not publish. Please try again.");
         const post = result.post;
-        const feed = document.querySelector(".feed-title")?.nextElementSibling;
+        const feed = document.getElementById("feedPosts");
         if (feed && post) {
             const article = document.createElement("article");
             article.className = "post"; article.id = "post-" + post.id;
@@ -1837,6 +1873,10 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                 if (media.tagName === "VIDEO") { media.controls = true; media.playsInline = true; }
                 frame.appendChild(media); article.appendChild(frame);
             }
+            const content = document.createElement('div');
+            content.className = 'post-body';
+            content.append(...article.childNodes);
+            article.append(content);
             feed.prepend(article);
         }
         postBody.value = ""; mediaInput.value = ""; uploadedMediaUrl.value = ""; uploadedMediaPublicId.value = ""; uploadedMediaType.value = "";
@@ -1896,6 +1936,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
             uploadStatus.classList.add("status-success");
             postBtn.textContent = "Publishing...";
             await publishPostAjax();
+            attachBtn.disabled = false;
+            removeMediaBtn.disabled = false;
         } catch (error) {
             uploadStatus.textContent = error.message || "Upload failed. Please try again.";
             uploadStatus.classList.remove("status-success");
