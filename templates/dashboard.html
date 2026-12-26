@@ -747,7 +747,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
 <link rel="manifest" href="/static/campus.webmanifest">
 <link rel="apple-touch-icon" href="/static/one-192.png">
 <script src="/static/campus-kit.js" defer></script>
-</head>
+<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script></head>
 
 <body class="fo-redesign fo-dashboard">
 
@@ -1114,7 +1114,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                                             {% set poster_url = post.media_url[:-4] ~ '.jpg' if post.media_url.endswith('.mp4') else '' %}
                                             <video controls playsinline preload="none"
                                                    {% if poster_url and request.cookies.get('campusSaver') != '1' %}poster="{{ poster_url }}"{% endif %}>
-                                                <source src="{{ post.media_url }}" type="video/mp4">
+                                                <source src="{{ post.media_url }}">
                                                 Your browser does not support this video.
                                             </video>
                                         {% elif post.media_type == 'image' %}
@@ -1824,9 +1824,12 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
             }
             if (post.media_url) {
                 const media = post.media_type === "video" ? document.createElement("video") : document.createElement("img");
+                const frame = document.createElement("div");
+                frame.className = "post-media";
+                media.preload = "none";
                 media.src = post.media_url; media.style.maxWidth = "100%"; media.style.borderRadius = "12px";
                 if (media.tagName === "VIDEO") { media.controls = true; media.playsInline = true; }
-                article.appendChild(media);
+                frame.appendChild(media); article.appendChild(frame);
             }
             feed.prepend(article);
         }
@@ -2039,10 +2042,11 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     const avatar = document.getElementById('storyViewerAvatar');
     avatar.innerHTML = item.avatar ? `<img src="${item.avatar.replace(/"/g,'&quot;')}" alt="" loading="lazy" decoding="async">` : item.name.slice(0,1).toUpperCase();
     const media = document.getElementById('storyViewerMedia');
+    media.querySelector('video')?.pause();
     media.innerHTML = '';
     const el = document.createElement(item.media_type === 'video' ? 'video' : 'img');
     el.src = item.media_url;
-    if (item.media_type === 'video') { el.controls = true; el.autoplay = !document.cookie.includes("campusSaver=1"); el.playsInline = true; }
+    if (item.media_type === 'video') { el.controls = true; el.preload = 'none'; el.playsInline = true; }
     el.alt = item.caption || 'Campus story';
     media.appendChild(el);
     document.getElementById('storyViewerCaption').textContent = item.caption;
@@ -2052,9 +2056,23 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     fetch(`/stories/${item.id}/view`, {method:'POST', headers:{'X-CSRFToken':csrf}})
       .then(r => r.ok ? r.json() : null).then(result => { if (result) document.getElementById('storyViewerViews').textContent = `${result.views} views`; }).catch(()=>{});
     if (item.media_type !== 'video') viewerTimer = setTimeout(nextStory, 7000);
-    requestAnimationFrame(() => { document.getElementById('storyProgressBar').style.width = '100%'; });
+    const progress = document.getElementById('storyProgressBar');
+    progress.style.transition = 'none';
+    progress.style.width = '0%';
+    if (item.media_type === 'video') {
+      el.addEventListener('timeupdate', () => {
+        if (el.isConnected && el.duration) progress.style.width = (100 * el.currentTime / el.duration) + '%';
+      });
+      el.addEventListener('ended', () => { if (el.isConnected) nextStory(); });
+      if (!document.cookie.includes('campusSaver=1') && !navigator.connection?.saveData &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) el.play().catch(()=>{});
+    } else {
+      void progress.offsetWidth;
+      progress.style.transition = 'width 7s linear';
+      progress.style.width = '100%';
+    }
   }
-  function closeViewer() { viewer.hidden = true; document.body.style.overflow = ''; clearTimeout(viewerTimer); document.getElementById('storyViewerMedia').innerHTML=''; }
+  function closeViewer() { document.querySelector('#storyViewerMedia video')?.pause(); viewer.hidden = true; document.body.style.overflow = ''; clearTimeout(viewerTimer); document.getElementById('storyViewerMedia').innerHTML=''; }
   function nextStory() { if (activeIndex < activeStories.length - 1) { activeIndex++; showStory(); } else closeViewer(); }
   function prevStory() { if (activeIndex > 0) { activeIndex--; showStory(); } }
   document.getElementById('storyNext')?.addEventListener('click', nextStory);
@@ -2307,7 +2325,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
   });
 })();
 </script>
-<script src="{{ url_for('static', filename='funaab-video.js', v='1') }}" defer></script>{% include '_smart_notifications.html' %}
+{% include '_smart_notifications.html' %}
 <script>
 (() => {
   const people=document.getElementById('onlinePeople'), count=document.getElementById('onlineCount');
