@@ -214,3 +214,56 @@ html.ice body.fo-dashboard .dock .dock-create{box-shadow:inset 0 2px 0 #fff7,0 4
  }
 }
 html.ice[data-fo-motion=reduced]::view-transition-old(root),html.ice[data-fo-motion=reduced]::view-transition-new(root){animation:none}
+
+/* Liquid navigation and interactive silk */
+html.ice body.fo-dashboard #campus-hero{
+ background:radial-gradient(ellipse 57% 126% at 98% -15%,#9884ea,transparent 85%),radial-gradient(ellipse 72% 91% at 86% 110%,#398680,transparent 82%),linear-gradient(120deg,#0d1121,#282c50 75%,#48476d)!important;
+ border:1px solid #ffffff29!important;
+}
+html.ice body.fo-dashboard #campus-hero:before{mask-image:linear-gradient(90deg,transparent 20%,#0008 75%,#000)}
+.ice-halo,.ice-ribbon{position:absolute;pointer-events:none}
+.ice-ribbon{max-width:none!important;inset:-20% -12%;width:124%;height:140%;fill:none;stroke-width:1.25;mask-image:linear-gradient(90deg,transparent 30%,#0002 51%,black 83%)}
+.ice-halo{top:-125px;left:-125px;width:250px;height:250px;opacity:0;background:radial-gradient(closest-side,#7dfff852,transparent)}
+html.ice body.fo-dashboard #campus-hero .welcome-actions button{background:linear-gradient(155deg,#ffffff26,transparent 72%),#111329cf!important}
+html.ice body.fo-dashboard.fo-dashboard .dock{
+ border-radius:40px!important;isolation:isolate;
+ box-shadow:0 9px 26px #05051540,inset 0 1px 1px #ffffff52,inset 0 -1px 0 #ffffff19!important
+}
+html.ice body.fo-dashboard .dock a{position:relative;z-index:1;-webkit-user-drag:none;user-select:none}
+.ice-lens{position:absolute;left:0;top:5px;width:61px;height:calc(100% - 10px);border-radius:40px;pointer-events:none;background:linear-gradient(145deg,#c6daff54,#96fff525);box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px #b9dfee66;visibility:hidden}
+.ice-sliding .ice-lens{visibility:visible}
+html.ice body.fo-dashboard.fo-dashboard .dock.ice-sliding a.active{background:transparent!important}
+html.ice body.fo-dashboard.fo-dashboard .dock.ice-sliding a.ice-picked:not(.dock-create){color:var(--campus-text)!important}
+html.ice body.fo-dashboard .kit-grid a{
+ border-radius:22px!important;min-height:54px;
+ background-image:linear-gradient(145deg,#a6b4ff17,transparent 60%),linear-gradient(25deg,#91fff908,transparent)!important
+}
+html.ice body.fo-dashboard .kit-grid a svg{border-radius:12px!important;box-shadow:inset 0 1px 1px #ffffff8c,0 3px 8px #0002}
+html.ice body.fo-dashboard .story-modal-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#060915bc}
+@media(max-width:640px){
+ html.ice body.fo-dashboard #storyCreatorModal{align-items:end;padding:0}
+ html.ice body.fo-dashboard #storyCreatorModal .story-create-card{
+  max-height:90dvh;border-radius:30px 30px 0 0!important;padding:25px 20px calc(20px + env(safe-area-inset-bottom))!important;
+  box-shadow:inset 0 1px 1px #ffffff45,0 -12px 64px #06071940!important
+ }
+}
+@keyframes iceSheetUp{0%{transform:translateY(22%) scale(.96);opacity:0}68%{transform:translateY(-1%) scale(1);opacity:1}100%{transform:none}}
+@keyframes iceUnfold{0%{transform:translateY(15px) scale(.93);opacity:0}70%{transform:translateY(-2px) scale(1.015);opacity:1}100%{transform:none}}
+@keyframes iceFlow{from{transform:translate(7%,18%) rotate(6deg);opacity:.1}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) .ice-ribbon{animation:iceFlow 1s cubic-bezier(.19,.78,.21,1);transition:transform .65s cubic-bezier(.2,1.5,.4,1)}
+ html.ice .ice-follow .ice-ribbon{transition-duration:.18s!important}
+ .ice-halo{transition:opacity .35s}
+ .ice-follow .ice-halo{opacity:1}
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) .dock{touch-action:pan-y pinch-zoom}
+ .dock a svg{transition:transform .27s cubic-bezier(.2,1.65,.45,1)}
+ .dock .ice-picked svg{transform:translateY(-4px) scale(1.27)}
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(dialog[open],.story-modal:not([hidden]) .story-create-card,.story-modal:not([hidden]) .story-viewer){animation:iceSheetUp .39s cubic-bezier(.24,.7,.3,1)!important}
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) body :is(.kit-grid a,.tool-card,.ice-tour){animation:iceUnfold .42s ease-out backwards}
+ html.ice body :is(.kit-grid a,.tool-card):nth-child(3n+2){animation-delay:55ms}
+ html.ice body :is(.kit-grid a,.tool-card):nth-child(3n){animation-delay:110ms}
+}
+html.ice:is(.ice-lite,[data-fo-motion=reduced]) body :is(.story-modal,.story-create-card,.story-viewer,dialog,.kit-grid a,.tool-card,.dock a){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+ html.ice body :is(.story-modal,.story-create-card,.story-viewer,dialog,.kit-grid a,.tool-card,.dock a){animation:none!important;transition:none!important}
+}
