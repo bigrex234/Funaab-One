@@ -169,3 +169,78 @@ class CampusTests(unittest.TestCase):
             a.db.session.get(a.User, 1).is_suspended = True
             a.db.session.commit()
         self.assertNotIn(b'clip0.mp4', self.two.get(path).data)
+
+    def test_developer_keys(self):
+        import re
+        from plus import ApiKey
+        path = '/api/v1/venues'
+        self.assertEqual(self.one.get(path).status_code, 401)
+        response = self.one.post('/developers', data={'name': 'Campus map'})
+        key = re.search(r'id="issued">([^<]+)', response.text)[1]
+        self.assertNotIn(key, self.one.get('/developers').text)
+        headers = {'Authorization': 'Bearer ' + key}
+        data = self.two.get(path,headers=headers).json
+        self.assertEqual(set(data['data'][0]), {'name','id','lat','lng','category'})
+        self.assertEqual(self.two.get('/api/v1/messages', headers=headers).status_code,404)
+        self.two.post('/developers',data={'revoke':1})
+        self.assertEqual(self.two.get(path,headers=headers).status_code,200)
+        with a.app.app_context():
+            a.db.session.get(ApiKey,1).hits=120
+            a.db.session.commit()
+        self.assertEqual(self.two.get(path,headers=headers).status_code,429)
+        self.one.post('/developers',data={'revoke':1})
+        self.assertEqual(self.two.get(path,headers=headers).status_code,401)
+
+    def test_chat_tools(self):
+        from plus import Stamp, now
+        with a.app.app_context():
+            for uid in (2,3):
+                chat=a.Conversation(creator_id=1)
+                a.db.session.add(chat)
+                a.db.session.flush()
+                for u in (1,uid):
+                    a.db.session.add(a.ConversationMember(conversation_id=chat.id,user_id=u))
+            a.db.session.commit()
+        path='/messages/1/options'
+        self.one.post('/messages/1',data={'body':'first'})
+        self.one.post('/messages/1',data={'body':'expires','lifetime':'3600'})
+        self.assertEqual(self.two.post(path,data=dict(op='edit',mid=1,body='other')).status_code,403)
+        self.one.post(path,data=dict(op='edit',mid=1,body='new'))
+        self.assertEqual(self.two.get('/messages/1/poll').json['stamps']['1']['body'],'new')
+        self.assertEqual(self.two.post(path,data=dict(op='forward',mid=1,target=2)).status_code,403)
+        self.assertEqual(self.one.post(path,data=dict(op='forward',mid=2,target=2)).status_code,403)
+        self.assertEqual(self.one.post(path,data=dict(op='forward',mid=1,target=2)).status_code,200)
+        self.assertIn('new',self.one.get('/messages/2/poll').text)
+        self.one.post(path,data=dict(op='pin'))
+        self.assertIn('data-pinned="true"',self.one.get('/messages').text)
+        self.assertNotIn('data-pinned="true"',self.two.get('/messages').text)
+        with a.app.app_context():
+            a.db.session.get(Stamp,2).expires=now()-timedelta(minutes=1)
+            a.db.session.commit()
+        self.assertNotIn('expires',self.two.get('/messages/1/poll').text)
+
+    def test_collections_and_stats(self):
+        with a.app.app_context():
+            a.db.session.add(a.Post(user_id=1,body='Campus clip',media_type='video',media_url='/static/uploads/test.mp4'))
+            a.db.session.commit()
+        path='/campus/reel/1'
+        self.assertEqual(self.two.post(path,data=dict(op='caption')).status_code,403)
+        self.two.post(path,data=dict(op='save',folder='Classes'))
+        self.assertIn('Campus clip',self.two.get('/campus/reels?view=saved&folder=Classes').text)
+        self.assertNotIn('Campus clip',self.one.get('/campus/reels?view=saved').text)
+        self.two.post(path,data=dict(op='watch',seconds=6))
+        self.assertIn('6s watched',self.one.get('/campus/reels?view=mine').text)
+        self.assertNotIn('6s watched',self.two.get('/campus/reels').text)
+        self.two.post('/campus/history/clear')
+        self.assertNotIn('Campus clip',self.two.get('/campus/reels?view=history').text)
+
+    def test_cloud_edits(self):
+        import plus
+        url='https://res.cloudinary.com/demo/video/upload/clip.mp4'
+        with a.app.test_request_context(method='POST',data={'cut_start':'1','cut_end':'7','cover':'2'}):
+            value=plus.trim(url,{'duration':9})
+            self.assertIn('so_1.000,eo_7.000',value)
+            self.assertTrue(value.endswith('#cover=1.000'))
+        with a.app.test_request_context(method='POST',data={'cut_start':'9','cut_end':'6'}):
+            with self.assertRaises(ValueError):
+                plus.trim(url,{'duration':10})

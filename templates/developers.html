@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Developers · FUNAAB ONE</title>
+<link rel="stylesheet" href="/static/studio.css"><link rel="stylesheet" href="/static/ice.css">
+<script defer src="/static/ice.js"></script></head><body class="studio">
+<main class="public">
+<div class="bar"><a href="/campus">← Campus OS</a><a href="/dashboard">Campus feed</a></div>
+<header><small>FUNAAB ONE / API v1</small><h1>Developers</h1><p>Build a campus directory, club finder or marketplace filter.</p></header>
+{% if issued %}<section><h2>Copy your key now</h2><p>Shown once. Store it in a server environment variable. Keep it out of frontend code, screenshots and GitHub.</p>
+<code id="issued">{{ issued }}</code> <button onclick="navigator.clipboard.writeText(document.querySelector('#issued').textContent).then(()=>this.textContent='Copied')">Copy</button>
+<a href="/developers">Done</a></section>{% endif %}
+<div class="grid"><section><small>Access / read only</small><h2>API keys</h2>
+<p>Up to three keys. Each allows 120 requests per hour.</p>
+{% if keys|length<3 %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>App name<input required name="name" maxlength="50" placeholder="Lecture hall finder"></label>
+<button>Create API key</button></form>{% endif %}
+{% for key in keys %}<article><strong>{{ key.name }}</strong><p>{{ key.prefix }}… · {{ key.hits }} requests in last recorded window</p>
+<form method="post" onsubmit="return confirm('Revoke this key? Apps using it will lose access.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button name="revoke" value="{{ key.id }}">Revoke</button></form></article>{% endfor %}</section>
+<section><small>Reference / GET</small><h2>Public datasets</h2>
+{% for route,detail in [('venues?q=MP','Campus venue names, IDs, categories and coordinates. Omit q for all venues.'),('market-categories','Product categories for filters.'),('club-categories','Community types for group discovery.')] %}
+<article><code>/api/v1/{{ route }}</code><p>{{ detail }}</p></article>{% endfor %}
+<p>Responses contain a data array and count. Invalid keys return 401. Requests over quota return 429.</p></section></div>
+<section><h2>Try a request</h2><pre style="white-space:pre-wrap">curl -H "Authorization: Bearer $FUNAAB_KEY" \
+  "{{ request.url_root }}api/v1/venues?q=MP"</pre></section>
+</main></body></html>

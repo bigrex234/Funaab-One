@@ -18,6 +18,41 @@
     const {Room,RoomEvent,Track}=await loadLiveKit();
     const room=new Room({adaptiveStream:true,dynacast:true});
     room.on(RoomEvent.TrackSubscribed,(track)=>{ if(track.kind===Track.Kind.Audio){const el=track.attach();el.autoplay=true;el.playsInline=true;document.body.appendChild(el);} });
+    if(window.F1_CALL){
+      const panel=document.getElementById('screens');
+      function show(track,local){
+        if(track.kind!==Track.Kind.Video)return;
+        const element=track.attach();
+        element.autoplay=true; element.muted=true; element.playsInline=true;
+        element.className=local?'local-view':'remote-view';
+        panel.appendChild(element);
+      }
+      room.on(RoomEvent.TrackSubscribed,track=>show(track,false));
+      room.on(RoomEvent.LocalTrackPublished,p=>{if(p.track)show(p.track,true);});
+      room.on(RoomEvent.LocalTrackUnpublished,p=>{
+        p.track?.detach().forEach(el=>el.remove());
+        labels();
+      });
+      const camera=document.getElementById('cameraBtn'),screen=document.getElementById('screenBtn');
+      const person=room.localParticipant;
+      function labels(){
+        camera.textContent=person.isCameraEnabled?'Camera off':'Camera on';
+        screen.textContent=person.isScreenShareEnabled?'Stop sharing':'Share screen';
+      }
+      room.on(RoomEvent.Connected,()=>{
+        camera.disabled=false;
+        screen.disabled=!navigator.mediaDevices?.getDisplayMedia;
+      });
+      for(const button of [camera,screen])button.onclick=async()=>{
+        button.disabled=true;
+        try{
+          if(button===camera)await person.setCameraEnabled(!person.isCameraEnabled);
+          else await person.setScreenShareEnabled(!person.isScreenShareEnabled,{audio:false});
+          labels();
+        }catch{document.getElementById('connectionStatus').textContent='Sharing cancelled or unavailable';}
+        finally{button.disabled=false;}
+      };
+    }
     room.on(RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
     room.on(RoomEvent.Disconnected,()=>{const s=document.getElementById('connectionStatus');if(s)s.textContent='Disconnected';});
     await room.connect(tokenPayload.server_url,tokenPayload.token);

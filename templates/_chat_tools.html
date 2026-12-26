@@ -1,0 +1,13 @@
+<dialog id="chatTools" class="ice-modal" data-route="{{ url_for('chat_options',cid=conversation.id) }}">
+<button data-close aria-label="Close">×</button>
+<h2>Chat settings</h2>
+<label>Search this conversation<input type="search" id="lookup" placeholder="Find a message"></label>
+<div id="matches"></div>
+<button id="pinChat">{{ 'Unpin' if display_prefs.pinned else 'Pin' }} conversation</button>
+<label>Wallpaper<select id="paper">{% for name in ['plain','dusk','mint','dots'] %}<option {% if display_prefs.paper==name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>Next message expires<select id="duration"><option value="0">Never</option><option value="3600">1 hour</option><option value="86400">24 hours</option><option value="604800">7 days</option></select></label>
+<p>Expiry removes the message from the chat. Recipients may keep copies or media links. Swipe right to reply.</p>
+</dialog>
+<dialog class="ice-modal" id="chatAction"><button data-close aria-label="Close">×</button><h2></h2><div></div></dialog>
+<script id="marks" type="application/json">{{ stamps|tojson }}</script>
+<script defer src="/static/chat-tools.js"></script>

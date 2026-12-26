@@ -5,7 +5,7 @@
 <title>{{ pages.get(page,'Portfolio') }} · FUNAAB ONE</title>
 <link rel="stylesheet" href="/static/studio.css"><link rel="manifest" href="/static/campus.webmanifest">
 {% if page!='showcase' %}<meta name="csrf-token" content="{{ csrf_token() }}"><script src="/static/studio.js" defer></script>{% endif %}
-{% if page=='reels' %}<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script>{% endif %}</head><body class="studio{% if page=='reels' %} cinema{% endif %}">
+{% if page=='reels' %}<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script>{% endif %}<link rel="stylesheet" href="/static/ice.css"><script defer src="/static/ice.js"></script></head><body class="studio{% if page=='reels' %} cinema{% endif %}">
 {% macro fields(op,id=0) %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="{{ op }}"><input type="hidden" name="id" value="{{ id }}">
 {% endmacro %}
@@ -52,7 +52,7 @@
 <main class="public {{ prefs.palette }}"><header><small>FUNAAB ONE / Portfolio</small><h1>{{ person.full_name }}</h1><p>@{{ person.username }}</p></header>{{ projects_grid() }}</main>
 {% else %}
 <aside><a class="brand" href="{{ url_for('dashboard') }}">FUNAAB <b>ONE</b></a>
-<nav>{% for key,title in pages.items() if key!='admin' or student.is_admin %}<a href="/campus/{{ key }}" {% if page==key %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav></aside>
+<nav>{% for key,title in pages.items() if key!='admin' or student.is_admin %}<a href="/campus/{{ key }}" {% if page==key %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}<a href="/developers">Developers</a><button data-customize type="button">Appearance</button></nav></aside>
 <main>
 <div class="bar"><a href="{{ url_for('dashboard') }}">← Campus feed</a><a href="{{ url_for('profile',username=student.username) }}">@{{ student.username }}</a></div>
 {% if page=='reels' %}<div class="watch-title"><h1>Campus Reels</h1><a href="{{ url_for('dashboard') }}#postForm">＋ New video</a></div>
@@ -88,12 +88,23 @@ What is the ceiling of 3.1? | 4 | 3 | 5</textarea><label>Minutes<input type="num
 {{ editor('room','Start a public focus room','Subject','Everyone who joins follows the same 25 minute focus and 5 minute break cycle.') }}
 {% for room in rooms %}<section>{{ item(room) }}<h2 data-start="{{ room.created.isoformat() }}Z"></h2><p>{{ members.get(room.id,0) }} joined</p>{{ action('leave' if room.id in joined else 'join','Leave' if room.id in joined else 'Join',room.id) }}</section>{% endfor %}
 {% elif page=='reels' %}
+<nav class="film-tabs">{% for k,v in [('mix','For you'),('latest','Latest'),('saved','Saved'),('history','History'),('mine','Studio')] %}<a href="?view={{ k }}" {% if mode==k %}aria-current="page"{% endif %}>{{ v }}</a>{% endfor %}</nav>
+{% if mode=='saved' %}<select id="folders" aria-label="Collection"><option value="">All collections</option>{% for f in folders %}<option {% if folder==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>{% endif %}
+{% if mode=='history' %}<form action="/campus/history/clear" method="post">{{ fields('clear') }}<button>Clear watch history</button></form>{% endif %}
 {% if videos %}
 <div class="watch-deck">
 <div class="watch-list" tabindex="0" aria-label="Campus videos">
 {% for p in videos %}
-<article class="watch-card" id="reel-{{ p.id }}" aria-label="Video {{ loop.index }} of {{ loop.length }}">
+<article class="watch-card" id="reel-{{ p.id }}" data-pid="{{ p.id }}" data-comment="{{ url_for('add_comment',post_id=p.id) }}" data-folder="{{ saves.get(p.id) or '' }}" aria-label="Video {{ loop.index }} of {{ loop.length }}">
 <video preload="none" playsinline muted controls loop src="{{ p.media_url }}" aria-label="Video by {{ p.author.username }}"></video>
+<div class="film-tools">
+<button data-panel="comments" aria-label="Comments">Comments</button>
+<button data-panel="save">{{ 'Saved' if saves.get(p.id) else 'Save' }}</button>
+<button data-panel="options" aria-label="Quality, captions and statistics">•••</button>
+</div>
+<template class="film-extra"><div data-owner="{{ 1 if p.user_id==student.id else 0 }}" data-cues='{{ subtitles.get(p.id,[])|tojson }}'>
+{% if p.user_id==student.id %}<h3>Creator insights</h3><p>{{ stats.get(p.id,(0,0))[0] }} unique viewers · {{ stats.get(p.id,(0,0))[1] }}s watched · {{ counts.get(p.id,0) }} likes</p>{% if not subtitles.get(p.id) %}<button data-transcribe>Generate captions with Groq</button><p>Send the audio for transcription. Captions will be visible to viewers.</p>{% endif %}{% endif %}
+</div></template>
 <footer>
 <a href="{{ url_for('profile',username=p.author.username) }}"><span>{{ p.author.username[:1]|upper }}</span>@{{ p.author.username }}</a>
 <button type="button" class="heart" aria-label="Like video" aria-pressed="{{ 'true' if p.id in liked else 'false' }}" data-like="{{ url_for('toggle_like',post_id=p.id) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z"/></svg><span>{{ counts.get(p.id,0) }}</span></button>
@@ -105,7 +116,9 @@ What is the ceiling of 3.1? | 4 | 3 | 5</textarea><label>Minutes<input type="num
 </div>
 <div class="watch-step"><button aria-label="Previous reel">↑</button><span aria-live="polite">1 / {{ videos|length }}</span><button aria-label="Next reel">↓</button></div>
 </div>
-{% else %}<section><h2>Share the first clip</h2><p>Videos from the campus feed will appear here.</p><a href="{{ url_for('dashboard') }}#postForm">Upload a video →</a></section>{% endif %}
+{% else %}<section><h2>No clips here yet</h2><p>Explore the latest videos or share one of your own.</p><a href="{{ url_for('dashboard') }}#postForm">Upload a video →</a></section>{% endif %}
+<dialog class="ice-modal" id="filmPanel"><button type="button" data-close aria-label="Close">×</button><div id="filmContent"></div></dialog>
+<script defer src="/static/reels.js"></script>
 {% elif page=='events' %}
 <a href="{{ url_for('campus_map') }}">Open campus radar ↗</a>
 {{ editor('event','Host an event','Event name') }}{{ editor('activity','Add a radar update','Activity or vendor name','Choose a public venue and enter the time this update expires.') }}
