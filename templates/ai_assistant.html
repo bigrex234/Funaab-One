@@ -19,8 +19,9 @@
 <link rel="manifest" href="/static/campus.webmanifest">
 <link rel="apple-touch-icon" href="/static/one-192.png">
 <script src="/static/campus-kit.js" defer></script>
+<link rel="stylesheet" href="/static/ai-lab.css">
 </head>
-<body>
+<body class="ai-lab">
 <div class="shell">
 <aside class="side">
   <a class="brand" href="{{ url_for('dashboard') }}"><span class="logo">F</span><span>FUNAAB <span style="color:var(--green)">ONE</span></span></a>
@@ -84,7 +85,7 @@
 <p role="alert" id="study-error"></p><button>Prepare draft</button></form></dialog>
 <form class="composer" id="chat-form">
           <textarea id="message-input" rows="1" maxlength="4000" placeholder="Message FUNAAB AI…" aria-label="Message FUNAAB AI"></textarea>
-          <button class="send" id="send-button" type="submit">Send ↗</button>
+          <button class="send" id="send-button" aria-label="Send message" type="submit">↑</button>
         </form>
         <div class="fineprint">AI can be wrong sometimes. Don't share passwords or sensitive personal information.</div>
       </div>
@@ -92,6 +93,7 @@
   </div>
 </section>
 </div>
+<script src="/static/vendor/markdown-it.min.js"></script>
 <script>
 (() => {
   const messages = document.getElementById("messages");
@@ -102,8 +104,40 @@
   let sessionId = {{ active_session.id if active_session else 'null' }};
   let busy = false;
 
+  // Only the assistant's text is Markdown. Never load images from model output.
+  const md = window.markdownit?.({html:false, linkify:false, breaks:true});
+  if (md) {
+    md.validateLink = url => /^https?:\/\//i.test(url);
+    md.renderer.rules.image = (tokens,i) => md.utils.escapeHtml(tokens[i].content);
+  }
+  function formatReply(body) {
+    if (!md) return;
+    const raw = body.textContent;
+    try {
+      const fragment = document.createElement('template');
+      fragment.innerHTML = md.render(raw);
+      for (const table of fragment.content.querySelectorAll('table')) {
+        const frame = document.createElement('div');
+        frame.className = 'table-frame';
+        frame.tabIndex = 0;
+        frame.setAttribute('role','region');
+        frame.setAttribute('aria-label','Scrollable table');
+        table.replaceWith(frame);
+        frame.append(table);
+      }
+      body.replaceChildren(fragment.content);
+      body.className = 'answer';
+    } catch {
+      body.textContent = raw;
+    }
+  }
+  messages.querySelectorAll('.assistant > div:last-child').forEach(formatReply);
+  function revealReply(bubble) {
+    const offset = bubble.getBoundingClientRect().top - messages.getBoundingClientRect().top;
+    messages.scrollTop += offset - 20;
+  }
   function scrollBottom(){ messages.scrollTop = messages.scrollHeight; }
-  function addBubble(role, text, error=false){
+  function addBubble(role, text, error=false, waiting=false){
     const welcome = document.getElementById("welcome");
     if (welcome) welcome.remove();
     const bubble = document.createElement("div");
@@ -113,9 +147,12 @@
     who.textContent = role === "user" ? "You" : "FUNAAB AI";
     const body = document.createElement("div");
     body.textContent = text;
+    bubble.classList.add("fresh");
+    if (waiting) bubble.classList.add("thinking");
+    if (role === "assistant" && !error && !waiting) formatReply(body);
     bubble.append(who, body);
     messages.appendChild(bubble);
-    scrollBottom();
+    if (role === "assistant" && !waiting) revealReply(bubble); else scrollBottom();
     return bubble;
   }
   function showWelcome(){
@@ -124,10 +161,10 @@
   async function sendMessage(text){
     text = (text || "").trim();
     if (!text || busy) return;
-    busy = true; send.disabled = true;
+    busy = true; send.disabled = true; document.getElementById("new-chat").disabled = true;
     addBubble("user", text);
     input.value = ""; input.style.height = "auto";
-    const pending = addBubble("assistant", "Thinking…");
+    const pending = addBubble("assistant", "Thinking…", false, true);
     try {
       const response = await fetch("{{ url_for('ai_chat') }}", {
         method: "POST",
@@ -157,12 +194,12 @@
       pending.remove();
       addBubble("assistant", "Couldn't connect right now. Check your connection and try again.", true);
     } finally {
-      busy = false; send.disabled = false; input.focus();
+      busy = false; send.disabled = false; document.getElementById("new-chat").disabled = false; input.focus({preventScroll:true});
     }
   }
   form.addEventListener("submit", e => { e.preventDefault(); sendMessage(input.value); });
   input.addEventListener("input", () => { input.style.height="auto"; input.style.height=Math.min(input.scrollHeight,160)+"px"; });
-  input.addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){e.preventDefault();form.requestSubmit();} });
+  input.addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey && !e.isComposing){e.preventDefault();form.requestSubmit();} });
   document.addEventListener("click", e => {
     const prompt = e.target.closest("[data-prompt]");
     if(prompt){ input.value=prompt.dataset.prompt; sendMessage(input.value); }
@@ -170,9 +207,9 @@
   document.getElementById("new-chat").addEventListener("click", () => {
     sessionId = null; history.replaceState(null, "", "{{ url_for('ai_assistant') }}");
     document.querySelectorAll("#history-list a").forEach(a=>a.classList.remove("active"));
-    showWelcome(); input.focus();
+    showWelcome(); input.focus({preventScroll:true});
   });
-  scrollBottom();
+  if (messages.lastElementChild?.classList.contains("assistant")) revealReply(messages.lastElementChild);
 })();
 </script>
 {% include '_smart_notifications.html' %}
