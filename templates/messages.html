@@ -335,7 +335,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;letter
     {% for member in conversation.members %}{% if member.user_id != student.id %}{% set other.user = member.user %}{% endif %}{% endfor %}
     {% set display_name = conversation.title if conversation.is_group else (other.user.full_name if other.user else 'Conversation') %}
     {% set unread = unread_by_conversation.get(conversation.id, 0) %}
-    <a class="item {{ 'has-unread' if unread else '' }}" data-name="{{ display_name|lower }}" href="{{ url_for('conversation_view', conversation_id=conversation.id) }}">
+    <a class="item {{ 'has-unread' if unread else '' }}" data-name="{{ display_name|lower }}" {% if conversation.id in pins %}data-pinned="true"{% endif %} href="{{ url_for('conversation_view', conversation_id=conversation.id) }}">
       {% if unread %}<span class="dot" aria-hidden="true"></span>{% endif %}
       {% if conversation.is_group %}
         <div class="avatar group">👥</div>

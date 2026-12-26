@@ -779,6 +779,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
         <a href="{{ url_for('more_page') }}"><span class="fo-nav-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> More tools</a>
     </nav>
 
+    <a class="ice-btn" href="/developers">Developer API</a><button type="button" class="ice-btn" data-customize>Appearance</button>
     <div class="sidebar-footer">
         <strong>🌱 Growing together</strong><br>
         Your campus, your people, one platform.
@@ -967,6 +968,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                         <div class="composer-preview" id="composerPreview" hidden>
                             <div class="composer-preview-head"><span><strong id="previewTitle">Media preview</strong><small id="previewDetails"></small></span><button type="button" class="text-btn danger" id="previewRemoveBtn">Remove media</button></div>
                             <div class="composer-preview-stage" id="composerPreviewStage"></div>
+<div id="cuts" hidden><small>Cloud video · seconds · original stays in storage</small>
+<div class="cut-grid">{% for field,name in [('cut_start','Start'),('cut_end','End'),('cover','Cover frame')] %}<label>{{ name }}<input type="number" min="0" step="0.01" name="{{ field }}" placeholder="Auto"><button type="button" data-set-frame>Use playhead</button></label>{% endfor %}</div></div>
                         </div>
                         <div class="composer-upload-progress" id="composerUploadProgress" hidden aria-hidden="true"><span id="composerUploadProgressFill"></span></div>
                         <div class="poll-editor" id="pollEditor">
@@ -1111,7 +1114,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
                                 {% if post.media_url and (post.media_url.startswith('/static/uploads/') or post.media_url.startswith('https://res.cloudinary.com/')) %}
                                     <div class="post-media">
                                         {% if post.media_type == 'video' %}
-                                            {% set poster_url = post.media_url[:-4] ~ '.jpg' if post.media_url.endswith('.mp4') else '' %}
+                                            {% set poster_url = post.media_url[:-4] ~ '.jpg' if post.media_url.endswith('.mp4') and post.media_url.startswith('/static/') else '' %}
                                             <video controls playsinline preload="none"
                                                    {% if poster_url and request.cookies.get('campusSaver') != '1' %}poster="{{ poster_url }}"{% endif %}>
                                                 <source src="{{ post.media_url }}">
@@ -1657,6 +1660,8 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
     function clearComposerPreview() {
         if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
         previewObjectUrl = null;
+        document.getElementById('cuts').hidden=true;
+        document.querySelectorAll('#cuts input').forEach(el=>el.value='');
         composerPreviewStage.replaceChildren();
         composerPreview.hidden = true;
         composerDropzone.hidden = false;
@@ -1692,6 +1697,7 @@ textarea::placeholder, input::placeholder { color: var(--muted); }
         if (isVideo) { media.controls = true; media.playsInline = true; media.preload = "metadata"; }
         else { media.alt = "Selected photo preview"; media.loading = "eager"; }
         composerPreviewStage.replaceChildren(media);
+        document.getElementById('cuts').hidden=!isVideo;
         composerPreview.hidden = false;
         composerDropzone.hidden = true;
         removeMediaBtn.hidden = false;

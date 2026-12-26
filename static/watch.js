@@ -115,7 +115,16 @@
       state();
     }
     get('play').onclick=get('center').onclick=toggle;
-    video.onclick=()=>shell.classList.contains('idle')?wake():toggle();
+    const tap=()=>shell.classList.contains('idle')?wake():toggle();
+    video.onclick=()=>{
+      if(!reel)return tap();
+      clearTimeout(video.tap);
+      video.tap=setTimeout(tap,330);
+    };
+    shell.addEventListener('dblclick',e=>{
+      if(!reel || e.target!==video)return;
+      e.preventDefault();
+    });
     get('sound').onclick=()=>{
       video.muted=!(video.muted || !video.volume);
       if (!video.volume) video.volume=0.7;

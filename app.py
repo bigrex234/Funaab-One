@@ -25,6 +25,7 @@ from flask_login import (
 import sys
 import campus as tools
 from campus import db
+import plus
 from dotenv import load_dotenv
 from groq import Groq
 import cloudinary
@@ -3469,8 +3470,10 @@ def messages_inbox():
         ),
         reverse=True,
     )
+    pins = {row.chat for row in plus.ChatState.query.filter_by(user=current_user.id,pinned=True)}
+    conversations.sort(key=lambda c: c.id not in pins)
     return render_template(
-        "messages.html", student=current_user, conversations=conversations,
+        "messages.html", pins=pins, student=current_user, conversations=conversations,
         memberships={m.conversation_id: m for m in memberships},
         latest_message_by_conversation=latest_message_by_conversation,
         unread_by_conversation=unread_by_conversation, users=[],
@@ -3756,8 +3759,10 @@ def conversation_view(conversation_id):
                     reply_to_message = db.session.get(Message, reply_to_id)
                     if reply_to_message is None or reply_to_message.conversation_id != conversation.id:
                         raise ValueError("That message can no longer be replied to.")
-                db.session.add(Message(conversation_id=conversation.id, sender_id=current_user.id, body=body,
-                                       image_url=image_url, audio_url=audio_url, reply_to_message_id=reply_to_message.id if reply_to_message else None))
+                outgoing = Message(conversation_id=conversation.id, sender_id=current_user.id, body=body,
+                                       image_url=image_url, audio_url=audio_url, reply_to_message_id=reply_to_message.id if reply_to_message else None)
+                db.session.add(outgoing)
+                plus.stamp(outgoing)
                 for member in conversation.members:
                     if member.user_id != current_user.id:
                         create_notification(member.user_id, current_user.id, "message", "conversation",
@@ -3799,6 +3804,8 @@ def conversation_view(conversation_id):
         (message.id for message in conversation.messages), current_user.id
     )
     return render_template("conversation.html", student=current_user, conversation=conversation,
+                           stamps=plus.stamps(conversation_id),
+                           display_prefs=db.session.get(plus.ChatState,(current_user.id,conversation_id)),
                            display_title=display_title, members=members,
                            other_membership=other_membership, seen_message_id=seen_message_id,
                            reaction_summaries=reaction_summaries)
@@ -3930,7 +3937,13 @@ def poll_messages(conversation_id):
     reactions = _message_reaction_summaries(
         recent_ids + [m.id for m in rows], current_user.id
     )
-    return {"messages": [{
+    changes = plus.stamps(conversation_id)
+    if changes:
+        edited = db.session.execute(select(Message.id,Message.body).where(
+            Message.conversation_id==conversation_id, Message.id.in_([i for i,x in changes.items() if x['edited']]))).all()
+        for mid,body in edited:
+            changes[mid]['body']=body
+    return {"stamps":changes, "messages": [{
         "id": m.id, "sender_id": m.sender_id, "sender_name": m.sender.full_name,
         "username": m.sender.username, "avatar": m.sender.profile_picture,
         "initial": (m.sender.full_name or m.sender.username)[:1].upper(),
@@ -4113,7 +4126,7 @@ def create_post():
                 raise ValueError("The uploaded media could not be verified.")
             if not verified_public_id.startswith(expected_prefix):
                 raise ValueError("This uploaded media is not valid for your account.")
-            media_url = verified_url
+            media_url = plus.trim(verified_url, asset) if uploaded_type == "video" else verified_url
             media_type = uploaded_type
         elif has_media:
             # Backward-compatible local upload path for small media on local development.
@@ -4308,6 +4321,7 @@ def toggle_bookmark(post_id):
     try:
         if existing:
             db.session.delete(existing)
+            plus.Watch.query.filter_by(user=current_user.id,clip=post.id).update({'folder':None})
             flash("Post removed from your bookmarks.", "success")
         else:
             db.session.add(Bookmark(post_id=post_id, user_id=current_user.id))
@@ -5163,7 +5177,7 @@ def livekit_is_configured():
     return all(os.environ.get(key, "").strip() for key in ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"))
 
 
-def livekit_token(room_name, user, can_publish=True, can_admin=False):
+def livekit_token(room_name, user, can_publish=True, can_admin=False, private_call=False):
     """Mint a short-lived, opaque-identity token; never expose server credentials."""
     token = livekit_api.AccessToken(
         os.environ["LIVEKIT_API_KEY"], os.environ["LIVEKIT_API_SECRET"]
@@ -5174,7 +5188,8 @@ def livekit_token(room_name, user, can_publish=True, can_admin=False):
             can_subscribe=True,
             can_publish=bool(can_publish),
             can_publish_data=False,
-            can_publish_sources=["microphone"] if can_publish else [],
+            can_publish_sources=(["microphone","camera","screen_share"] if private_call
+                                 else ["microphone"] if can_publish else []),
             room_admin=bool(can_admin),
         )
     )
@@ -5535,7 +5550,7 @@ def api_livekit_token():
         if users_blocked_between(current_user.id, room.host_id):
             abort(403)
     return jsonify(ok=True, server_url=os.environ["LIVEKIT_URL"],
-                   token=livekit_token(room_name, current_user, can_publish, can_admin),
+                   token=livekit_token(room_name, current_user, can_publish, can_admin, private_call=bool(call)),
                    can_publish=can_publish)
 
 
@@ -5570,6 +5585,7 @@ def migrate_optional_profile_columns():
 # Create tables on the first serverless initialization so a fresh Supabase
 # database is ready for registration/login. This does not import SQLite data.
 tools.install(sys.modules[__name__])
+plus.install(sys.modules[__name__])
 
 if os.environ.get("VERCEL"):
     with app.app_context():
