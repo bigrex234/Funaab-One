@@ -5,7 +5,7 @@
 <title>{{ pages.get(page,'Portfolio') }} · FUNAAB ONE</title>
 <link rel="stylesheet" href="/static/studio.css"><link rel="manifest" href="/static/campus.webmanifest">
 {% if page!='showcase' %}<meta name="csrf-token" content="{{ csrf_token() }}"><script src="/static/studio.js" defer></script>{% endif %}
-</head><body class="studio">
+{% if page=='reels' %}<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script>{% endif %}</head><body class="studio{% if page=='reels' %} cinema{% endif %}">
 {% macro fields(op,id=0) %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="{{ op }}"><input type="hidden" name="id" value="{{ id }}">
 {% endmacro %}
@@ -55,7 +55,8 @@
 <nav>{% for key,title in pages.items() if key!='admin' or student.is_admin %}<a href="/campus/{{ key }}" {% if page==key %}aria-current="page"{% endif %}>{{ title }}</a>{% endfor %}</nav></aside>
 <main>
 <div class="bar"><a href="{{ url_for('dashboard') }}">← Campus feed</a><a href="{{ url_for('profile',username=student.username) }}">@{{ student.username }}</a></div>
-<header><small>Campus OS &nbsp; / &nbsp; {{ today.strftime('%a %d %b') }}</small><h1>{{ pages[page] }}</h1></header>
+{% if page=='reels' %}<div class="watch-title"><h1>Campus Reels</h1><a href="{{ url_for('dashboard') }}#postForm">＋ New video</a></div>
+{% else %}<header><small>Campus OS &nbsp; / &nbsp; {{ today.strftime('%a %d %b') }}</small><h1>{{ pages[page] }}</h1></header>{% endif %}
 {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
 {% if page=='home' %}
 <div class="row"><a href="{{ url_for('campus_map') }}">Campus radar ↗</a><a href="{{ url_for('academics') }}">Library ↗</a><a href="/campus/study">CBT ↗</a></div>
@@ -87,7 +88,24 @@ What is the ceiling of 3.1? | 4 | 3 | 5</textarea><label>Minutes<input type="num
 {{ editor('room','Start a public focus room','Subject','Everyone who joins follows the same 25 minute focus and 5 minute break cycle.') }}
 {% for room in rooms %}<section>{{ item(room) }}<h2 data-start="{{ room.created.isoformat() }}Z"></h2><p>{{ members.get(room.id,0) }} joined</p>{{ action('leave' if room.id in joined else 'join','Leave' if room.id in joined else 'Join',room.id) }}</section>{% endfor %}
 {% elif page=='reels' %}
-<div class="reels">{% for p in videos %}<article><video preload="none" playsinline controls loop src="{{ p.media_url }}"></video><p><a href="{{ url_for('profile',username=p.author.username) }}">@{{ p.author.username }}</a> {{ p.body }}</p></article>{% else %}<p>Share a video on the feed to start the reel.</p>{% endfor %}</div>
+{% if videos %}
+<div class="watch-deck">
+<div class="watch-list" tabindex="0" aria-label="Campus videos">
+{% for p in videos %}
+<article class="watch-card" id="reel-{{ p.id }}" aria-label="Video {{ loop.index }} of {{ loop.length }}">
+<video preload="none" playsinline muted controls loop src="{{ p.media_url }}" aria-label="Video by {{ p.author.username }}"></video>
+<footer>
+<a href="{{ url_for('profile',username=p.author.username) }}"><span>{{ p.author.username[:1]|upper }}</span>@{{ p.author.username }}</a>
+<button type="button" class="heart" aria-label="Like video" aria-pressed="{{ 'true' if p.id in liked else 'false' }}" data-like="{{ url_for('toggle_like',post_id=p.id) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 4 7 0 12 6 17 0 27 4 21 12Z"/></svg><span>{{ counts.get(p.id,0) }}</span></button>
+<button type="button" class="share" aria-label="Copy reel link">Copy link</button>
+{% if p.body %}<p tabindex="0">{{ p.body }}</p>{% endif %}
+<output role="status"></output>
+</footer></article>
+{% endfor %}
+</div>
+<div class="watch-step"><button aria-label="Previous reel">↑</button><span aria-live="polite">1 / {{ videos|length }}</span><button aria-label="Next reel">↓</button></div>
+</div>
+{% else %}<section><h2>Share the first clip</h2><p>Videos from the campus feed will appear here.</p><a href="{{ url_for('dashboard') }}#postForm">Upload a video →</a></section>{% endif %}
 {% elif page=='events' %}
 <a href="{{ url_for('campus_map') }}">Open campus radar ↗</a>
 {{ editor('event','Host an event','Event name') }}{{ editor('activity','Add a radar update','Activity or vendor name','Choose a public venue and enter the time this update expires.') }}

@@ -1,0 +1,88 @@
+/* Shared player. Size the controls to the media column, not the viewport. */
+.watch-player{
+  --lime:#c4fa94;position:relative;isolation:isolate;container-type:inline-size;
+  width:100%;aspect-ratio:16/9;max-height:74dvh;background:#060908;
+  color:white;overflow:hidden;border-radius:18px;outline-offset:-3px;
+  font:500 13px/1.3 system-ui,sans-serif;
+}
+html body .watch-player>video{position:absolute;inset:0;display:block;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;animation:none!important;transform:none!important;background:#060908;cursor:pointer}
+html body .watch-player:fullscreen{width:100vw!important;height:100dvh!important;max-height:none;border-radius:0}
+html body .story-viewer-media .watch-player{height:100%;max-height:none;aspect-ratio:auto!important;border-radius:0}
+html body .watch-player button,html body .watch-player select{
+  display:inline-grid!important;place-items:center;min-width:0;width:40px;height:40px;min-height:0;
+  color:white!important;background:transparent!important;border:none!important;box-shadow:none!important;
+  margin:0!important;padding:0!important;border-radius:50%!important;cursor:pointer;flex:none;
+  font:650 13px system-ui
+}
+html body .watch-player button[hidden]{display:none!important}
+html body .watch-player button:hover{background:#ffffff29!important}
+.watch-player svg,.watch-card .heart svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.watch-player :is(.wp-play,.wp-center) svg{fill:currentColor}
+html body .watch-player .wp-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)!important;
+  width:clamp(44px,13cqw,64px);height:clamp(44px,13cqw,64px);color:#0c221a!important;
+  background:var(--lime)!important;box-shadow:0 4px 30px #061b1470!important
+}
+html body .watch-player .wp-center svg{width:52%;height:52%}
+.watch-player.playing .wp-center{visibility:hidden}
+.wp-status{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#050c09d9;padding:7px 12px;border-radius:16px;white-space:nowrap;pointer-events:none}
+.wp-status:empty,.watch-card output:empty{display:none}
+.wp-controls{position:absolute;bottom:0;left:0;right:0;padding:24px 13px 7px;background:linear-gradient(transparent,#030807dc);transition:opacity .2s;pointer-events:none}
+.wp-controls>*{pointer-events:auto}
+.watch-player.idle.playing:not(:has(:focus-visible)) .wp-controls{opacity:0;visibility:hidden}
+.wp-line{display:flex;align-items:center;gap:3px}
+.wp-time{font-size:12px;font-variant-numeric:tabular-nums;margin-right:auto;white-space:nowrap}
+html body .watch-player input[type=range]{display:block;box-sizing:border-box;width:100%;height:20px;min-height:0;margin:0!important;padding:0!important;appearance:none;border:0!important;box-shadow:none!important;cursor:pointer;background:transparent!important}
+.watch-player input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--lime) var(--fill,0%),#ffffff62 var(--fill,0%));border-radius:8px}
+.watch-player input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--lime);margin-top:-4px;border-radius:100%}
+.watch-player input::-moz-range-track{background:#ffffff62;height:4px}
+.watch-player input::-moz-range-progress{background:var(--lime);height:4px}
+.watch-player input::-moz-range-thumb{background:var(--lime);border:0}
+html body .watch-player input.wp-volume{width:66px;margin-right:7px!important}
+html body .watch-player select{appearance:none;text-align:center;text-align-last:center;width:50px;border-radius:12px!important;background:#ffffff1a!important}
+.watch-player option{background:#101914;color:white}
+@container (max-width:470px){html body .watch-player input.wp-volume{display:none}}
+@container (max-width:350px){html body .watch-player button.wp-pip{display:none!important}.wp-line{gap:0}.wp-controls{padding:16px 5px 3px}.wp-time{font-size:11px}}
+@container (max-width:270px){html body .watch-player select{display:none!important}.wp-time{font-size:10px}}
+/* Vertical reel viewer */
+body.studio.cinema{background:radial-gradient(ellipse at top,#173e32,#081310 70%);color:#f5fff9;--paper:#10261f;--stroke:#ffffff19;--soft:#bed1c8}
+.cinema main{max-width:870px;padding:18px 24px}
+.cinema .bar{color:#c2d8cf;margin:0 0 10px}
+.watch-title,.watch-card footer,.watch-card footer>a,.watch-step{display:flex;align-items:center}
+.watch-title{justify-content:space-between;margin-bottom:12px}
+.cinema .watch-title h1{font-size:clamp(24px,4vw,36px);margin:0}
+.watch-title a{color:#c4fa94!important;font-size:14px;text-decoration:none}
+.watch-deck{display:grid;grid-template-columns:minmax(0,540px) auto;gap:18px;justify-content:center}
+.watch-list{height:calc(100dvh - 126px);min-height:340px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;position:relative;overscroll-behavior-y:contain;border-radius:24px}
+.watch-list::-webkit-scrollbar{display:none}
+.cinema .watch-card{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#13211e;border:1px solid #ffffff1c;border-radius:24px;padding:0;margin:0}
+.cinema .watch-card .watch-player,.cinema .watch-card>video{height:100%;width:100%;max-height:none;aspect-ratio:auto!important;object-fit:contain;background:black;border-radius:0}
+.watch-card footer{flex-wrap:wrap;gap:8px;padding:12px 16px}
+.watch-card footer>a{gap:8px;margin-right:auto;text-decoration:none;max-width:55%;font-size:14px}
+.watch-card footer>a span{display:grid;place-items:center;border-radius:50%;width:34px;height:34px;flex:none;color:#102d25;background:#baf3d6}
+.cinema .watch-card footer p,.cinema .watch-card output{margin:0;flex-basis:100%;font-size:14px;color:#d0e0d9;max-height:3.1em;overflow:auto}
+.cinema .watch-card footer button,.cinema .watch-step button{display:flex;align-items:center;justify-content:center;gap:6px;background:#ffffff12!important;color:white!important;margin:0;padding:10px;font-size:13px;border-radius:20px}
+.cinema .watch-card .heart[aria-pressed=true] svg{fill:#ff7892;color:#ff7892}
+.watch-step{flex-direction:column;justify-content:center;gap:14px;font-size:12px;color:#cde5dd}
+.cinema .watch-step button{width:46px;height:46px;font-size:21px;border-radius:50%}
+.watch-step button:disabled{opacity:.38;cursor:default}
+@media(max-width:780px){
+  .cinema aside{display:none}
+  .cinema main{padding:10px 8px env(safe-area-inset-bottom)}
+  .cinema .bar,.cinema .watch-title{padding:0 8px}
+  .watch-deck{display:block}
+  .watch-list{height:calc(100dvh - 93px - env(safe-area-inset-bottom))}
+  .watch-step{display:none}
+  .watch-card footer{padding:10px;gap:6px}
+  .watch-card footer>a{font-size:13px;max-width:47%}
+  .cinema .watch-card footer button{padding:9px 7px}
+}
+@media(prefers-reduced-motion:reduce){.watch-player *{transition:none!important}}
+html body .watch-player .wp-line select[aria-label]{width:52px!important;height:38px!important;padding:0!important;margin:0!important;flex:0 0 52px;font:650 12px system-ui!important}
+html body .watch-player .wp-line .wp-time{flex:none}
+html body .watch-player .wp-line input.wp-volume{width:62px!important;flex:0 0 62px}
+@container (max-width:470px){html body .watch-player .wp-line input.wp-volume{display:none!important}}
+@container (max-width:350px){html body .watch-player .wp-line .wp-pip{display:none!important}}
+html body .watch-player:focus-visible{outline:2px solid var(--lime)}
+html body .watch-player .wp-controls:focus-within{visibility:visible;opacity:1}
+html body .watch-player.idle.playing:focus-visible .wp-controls{visibility:visible;opacity:1}

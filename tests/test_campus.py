@@ -149,3 +149,23 @@ class CampusTests(unittest.TestCase):
             self.assertNotIn('Bravo deadline',ai.call_args.args[-1])
             response=self.one.post('/campus/ask',data={'mode':'pdf','question':'Why?','pdf':(io.BytesIO(b'not a pdf'),'x.pdf')})
             self.assertEqual(response.status_code,400)
+
+    def test_reel_links_and_reactions(self):
+        with a.app.app_context():
+            for n in range(31):
+                a.db.session.add(a.Post(user_id=1, body=f'Clip {n}', media_type='video',
+                                        media_url=f'/static/uploads/clip{n}.mp4'))
+            a.db.session.commit()
+            first = a.Post.query.filter_by(body='Clip 0').one().id
+            with a.app.test_request_context():
+                like_url = a.url_for('toggle_like', post_id=first)
+        path = f'/campus/reels?clip={first}'
+        self.assertNotIn(b'clip0.mp4', self.two.get('/campus/reels').data)
+        self.assertIn(b'clip0.mp4', self.two.get(path).data)
+        result = self.two.post(like_url, headers={'X-Requested-With': 'XMLHttpRequest'})
+        self.assertTrue(result.json['liked'])
+        self.assertIn(b'aria-pressed="true"', self.two.get(path).data)
+        with a.app.app_context():
+            a.db.session.get(a.User, 1).is_suspended = True
+            a.db.session.commit()
+        self.assertNotIn(b'clip0.mp4', self.two.get(path).data)

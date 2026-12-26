@@ -286,7 +286,20 @@ def install(a):
                        uploads=a.AcademicMaterial.query.filter(a.AcademicMaterial.user_id==me.id,
                             a.AcademicMaterial.created_at>=since,a.AcademicMaterial.created_at<until).count())
         if page == 'reels':
-            ctx['videos'] = posts.filter(a.Post.media_type=='video').options(joinedload(a.Post.author)).order_by(a.Post.id.desc()).limit(30).all()
+            ctx['videos'] = posts.filter(a.Post.media_type=='video', a.Post.media_url.isnot(None)).options(joinedload(a.Post.author)).order_by(a.Post.id.desc()).limit(30).all()
+            # A shared link can outlive the 30 most recent videos.
+            requested = request.args.get('clip', type=int)
+            if requested and 0 < requested <= 2147483647 and all(v.id != requested for v in ctx['videos']):
+                clip = posts.filter(a.Post.id == requested, a.Post.media_type == 'video',
+                                    a.Post.media_url.isnot(None)).first()
+                if clip:
+                    ctx['videos'].insert(0, clip)
+            ids = [video.id for video in ctx['videos']]
+            likes = a.PostLike
+            ctx['liked'] = set(db.session.scalars(select(likes.post_id).where(
+                likes.user_id == me.id, likes.post_id.in_(ids))))
+            ctx['counts'] = dict(db.session.execute(select(likes.post_id, func.count())
+                .where(likes.post_id.in_(ids)).group_by(likes.post_id)).all())
         if page == 'market':
             term = request.args.get('q','').strip()[:80]
             if term:
