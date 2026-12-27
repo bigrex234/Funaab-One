@@ -305,6 +305,13 @@ class User(UserMixin, db.Model):
 
 
 
+class Registration(db.Model):
+    """Successful sign-ups only. Pre-tracking accounts have no row."""
+    __tablename__ = "student_registration"
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    registered_at = db.Column(db.DateTime, nullable=False, index=True, default=utcnow)
+
+
 class UserPresence(db.Model):
     """Short-lived online presence heartbeat for the campus network."""
     id = db.Column(db.Integer, primary_key=True)
@@ -1628,6 +1635,8 @@ def register():
 
     try:
         db.session.add(student)
+        db.session.flush()
+        db.session.add(Registration(user_id=student.id))
         db.session.commit()
 
     except IntegrityError:
@@ -4817,13 +4826,70 @@ def admin_dashboard():
     """High-level moderation dashboard; requires the existing admin allowlist."""
     from sqlalchemy import func
 
+    # WAT is UTC+1 year-round. Store UTC and compare indexed half-open windows.
+    stamp = Registration.registered_at
+    wat = timedelta(hours=1)
+    day = timedelta(days=1)
+    local_now = utcnow() + wat
+    midnight = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - wat
+    windows = {
+        "today": (midnight, midnight + day),
+        "yesterday": (midnight - day, midnight),
+        "week": (midnight - 6 * day, midnight + day),
+        "month": (midnight - 29 * day, midnight + day),
+    }
+    # Group only the last 30 days in the database, including on SQLite.
+    local_day = (func.date(stamp, "+1 hour") if db.engine.dialect.name == "sqlite"
+                 else func.date(stamp + wat))
+    counts = {str(d): n for d, n in db.session.execute(
+        select(local_day, func.count()).where(
+            stamp >= windows["month"][0], stamp < midnight + day
+        ).group_by(local_day)
+    )}
+    dates = [local_now.date() - i * day for i in reversed(range(30))]
+    daily = [counts.get(d.isoformat(), 0) for d in dates]
+    growth = dict(today=daily[-1], yesterday=daily[-2], week=sum(daily[-7:]),
+                  month=sum(daily), previous=sum(daily[-14:-7]),
+                  peak=max(1, *daily[-7:]), chart=list(zip(dates[-7:], daily[-7:])),
+                  updated=local_now, offset=wat)
+    growth["online"] = db.session.scalar(select(func.count(UserPresence.id)).where(
+        UserPresence.last_seen >= utcnow() - timedelta(minutes=5)))
     query = request.args.get("q", "").strip()[:80]
-    users_query = select(User).order_by(User.id.desc())
+    period = request.args.get("period", "")
+    state = request.args.get("state", "")
+    chosen = request.args.get("date", "")
+    try:
+        selected = datetime.strptime(chosen, "%Y-%m-%d")
+        if not 2000 <= selected.year <= 2100:
+            raise ValueError
+    except ValueError:
+        chosen = ""
+    if period not in (*windows, "unknown"):
+        period = ""
+    if state not in ("active", "suspended"):
+        state = ""
+    users_query = select(User, stamp).outerjoin(Registration, Registration.user_id == User.id)
+    if chosen:
+        period = ""
+        start = selected - wat
+        users_query = users_query.where(stamp >= start, stamp < start + day)
+    elif period == "unknown":
+        users_query = users_query.where(stamp.is_(None))
+    elif period:
+        start, end = windows[period]
+        users_query = users_query.where(stamp >= start, stamp < end)
+    if state:
+        users_query = users_query.where(User.is_suspended.is_(state == "suspended"))
     if query:
         pattern = f"%{query}%"
-        users_query = users_query.where(or_(User.username.ilike(pattern), User.full_name.ilike(pattern), User.email.ilike(pattern)))
-    users = db.session.scalars(users_query.limit(100)).all()
-
+        users_query = users_query.where(or_(
+            User.username.ilike(pattern), User.full_name.ilike(pattern),
+            User.email.ilike(pattern), User.department.ilike(pattern)))
+    total = db.session.scalar(users_query.with_only_columns(func.count(User.id)))
+    pages = max(1, (total + 19) // 20)
+    page = min(pages, max(1, request.args.get("page", 1, type=int)))
+    users = db.session.execute(users_query.order_by(
+        stamp.desc().nullslast(), User.id.desc()).limit(20).offset((page - 1) * 20)).all()
     pending_safety = db.session.scalar(select(func.count(SafetyReport.id)).where(SafetyReport.status == "pending")) or 0
     legacy_reported_posts = db.session.scalar(select(func.count(Post.id)).where(Post.reports.any())) or 0
     stats = {
@@ -4838,11 +4904,13 @@ def admin_dashboard():
         "votes": db.session.scalar(select(func.count(PollVote.id))),
         "pending_reports": pending_safety + legacy_reported_posts,
     }
-    actions = db.session.scalars(select(AdminAction).order_by(AdminAction.created_at.desc()).limit(12)).all()
-    recent_posts = db.session.scalars(select(Post).order_by(Post.created_at.desc()).limit(8)).all()
-    recent_community_posts = db.session.scalars(select(CommunityPost).order_by(CommunityPost.created_at.desc()).limit(8)).all()
+    actions = db.session.scalars(select(AdminAction).options(joinedload(AdminAction.admin)).order_by(AdminAction.created_at.desc()).limit(12)).all()
+    recent_posts = db.session.scalars(select(Post).options(joinedload(Post.author)).order_by(Post.created_at.desc()).limit(8)).all()
+    recent_community_posts = db.session.scalars(select(CommunityPost).options(joinedload(CommunityPost.author), joinedload(CommunityPost.community)).order_by(CommunityPost.created_at.desc()).limit(8)).all()
     return render_template(
         "admin_dashboard.html", student=current_user, users=users, query=query,
+        growth=growth, period=period, state=state, chosen=chosen,
+        page=page, pages=pages, total=total,
         stats=stats, actions=actions, recent_posts=recent_posts,
         recent_community_posts=recent_community_posts,
     )

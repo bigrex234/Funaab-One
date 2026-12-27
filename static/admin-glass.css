@@ -1,0 +1,77 @@
+body.control{
+ --bg:#0a0c15;--line:#e2e5ff22;--panel:#151724e8;--panel2:#24273a;--muted:#bec4dc;--green:#9bffda;--text:#f5f6ff;
+ color:var(--text)!important;background:radial-gradient(ellipse 730px 650px at 8% 0,#363359,transparent),radial-gradient(ellipse 660px 480px at 98% 460px,#133c44,transparent),var(--bg)!important;
+ font:14px/1.5 Manrope,system-ui,sans-serif!important;font-variant-numeric:tabular-nums
+}
+.control .wrap{max-width:1180px}
+.control .top{padding:0;margin-bottom:16px;background:none!important;border:0!important;box-shadow:none!important;position:static}
+.control .top p{margin:0}
+.control .brand,.control .tag{color:var(--green)!important;letter-spacing:.15em;font-weight:800;font-size:11px}
+.control h1{font-size:clamp(27px,4vw,42px);font-weight:760!important;letter-spacing:-.05em;margin:9px 0 2px}
+.control .line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.control .line span,.control .trend small{font-size:12px;color:var(--muted)}
+.control .context{margin-top:12px}
+.control .context a,.control .joined{color:var(--green)!important}
+.control .context a{text-decoration:underline}
+.control :is(.stat,.panel,.pulse,.item){
+ border:1px solid var(--line)!important;border-radius:23px!important;
+ background:linear-gradient(135deg,#ffffff09,transparent 70%),var(--panel)!important;
+ box-shadow:inset 0 1px 0 #ffffff19,0 8px 20px #0001!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--text)!important
+}
+.control .pulse{display:grid;grid-template-columns:1fr 1.3fr;gap:20px;padding:24px;
+ background:radial-gradient(ellipse 65% 170% at 11% 125%,#39737370,transparent),radial-gradient(ellipse 50% 130% at 56% -60%,#9683fbaa,transparent),linear-gradient(125deg,#22223bbb,#171929e8)!important;
+ border-radius:30px!important
+}
+.control .numbers h2{font-size:18px;margin:12px 0 0;color:var(--text)}
+.control .big{font-size:64px;line-height:1.2;letter-spacing:-.06em;font-weight:750;color:white!important}
+.control .big small{font-size:12px;letter-spacing:0;color:var(--green);margin-left:10px}
+.control .totals,.control .chart{display:flex;gap:8px;margin-top:16px}
+.control .totals a{flex:1;padding:9px 12px;color:var(--muted);font-size:12px;background:#ffffff08;border-radius:15px;border:1px solid var(--line)}
+.control .totals b{display:block;font-size:21px;color:white}
+.control .trend{background:#080b192e;border:1px solid var(--line);padding:14px 18px;border-radius:22px;min-width:0}
+.control .chart{height:135px;align-items:end;margin-bottom:7px}
+.control .chart a{display:grid;justify-items:center;gap:6px;color:var(--muted);font-size:12px;flex:1;min-width:0}
+.control .chart b{color:white}
+.control .chart i{display:block;width:75%;max-width:44px;background:linear-gradient(#c4bfff,#7977dc70);border-radius:12px 12px 4px 4px;transform-origin:bottom}
+.control .chart a:last-child i,.control .chart a:hover i{background:linear-gradient(#adffe4,#32af9e99)}
+.control .stat strong{font-size:30px;letter-spacing:-.04em}
+.control :is(.user,.item,.audit){overflow-wrap:anywhere;border-color:var(--line)}
+.control .user{background:#ffffff04;border-radius:17px}
+.control .layout>*{min-width:0}
+.control .search{display:flex;flex-wrap:wrap}
+.control :is(.btn,button,.search input,select){background:#24283b!important;color:var(--text)!important;border-radius:14px!important;border:1px solid var(--line)!important;padding:10px 13px;min-width:0;font:inherit}
+.control .search input[name=q]{flex:1 0 100%}
+.control .search :is(select,input[type=date]){flex:1 1 122px;max-width:100%}
+.control .primary{background:linear-gradient(115deg,#a7ffde,#a8e5ff)!important;color:#0d2633!important;font-weight:800}
+.control .danger{color:#ffb8be!important}
+.control :is(.pager,summary){padding:6px 0;cursor:pointer}
+.control .nav{gap:7px}
+.control .details{padding:12px 18px}
+.control .panel h2{margin:0 0 8px}
+.control :is(.btn,button,.totals a):hover{border-color:#afffe6ad!important}
+@keyframes admin-rise{from{transform:scaleY(.1)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:no-preference){
+ html.ice:not(.ice-lite):not([data-fo-motion=reduced]) .control .chart i{animation:admin-rise .46s cubic-bezier(.18,.74,.3,1)}
+}
+@media(min-width:851px){
+ html.ice:not(.ice-lite) .control .trend{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}
+@media(max-width:850px){
+ .control .pulse{grid-template-columns:minmax(0,1fr);padding:16px;gap:14px}
+ .control .trend{padding:12px}
+ .control .chart{gap:3px}
+ .control .totals a{padding:8px}
+ .control .stat{padding:12px}
+ .control .nav{display:flex;flex-wrap:wrap;overflow:visible}
+ .control .panel{padding:13px}
+ .control .big{font-size:52px}
+}
+/* Filtering goes straight to the account list without capturing the whole page. */
+html.ice body.control .wrap .nav{background:none!important;box-shadow:none!important}
+html.ice body.control .wrap .nav a.btn{min-height:40px!important;height:auto!important;padding:9px 12px!important}
+html.ice body.control .wrap :is(.stat,.panel,.item){background:linear-gradient(130deg,#ffffff08,transparent),#151724ec!important;border-color:#ffffff22!important}
+html.ice body.control .wrap .primary{background:linear-gradient(120deg,#a6ffe1,#b4d9ff)!important;color:#112237!important}
+html.ice body.control .wrap .danger{color:#ffb3bc!important}
+html.ice body.control .wrap .joined{color:#a4efd9!important}
+html.ice body.control .wrap .tag{background:none!important}

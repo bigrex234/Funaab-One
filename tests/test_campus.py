@@ -15,6 +15,31 @@ import campus as hub
 
 
 class CampusTests(unittest.TestCase):
+    def test_admin_registrations(self):
+        from datetime import datetime
+        self.assertEqual(self.two.get('/admin').status_code, 403)
+        self.assertNotEqual(a.app.test_client().get('/admin').status_code, 200)
+        form = dict(full_name='Demo Student', username='new_student', email='new@example.org',
+                    level='200', department=next(iter(a.DEPARTMENTS)),
+                    password='ExamplePass987!', confirm_password='ExamplePass987!')
+        guest = a.app.test_client()
+        self.assertEqual(guest.post('/register', data=form).status_code, 302)
+        guest.post('/register', data=form)
+        with a.app.app_context():
+            self.assertEqual(a.Registration.query.count(), 1)
+            midnight = datetime(2026, 12, 26, 23)
+            a.Registration.query.one().registered_at = midnight
+            other = a.User.query.filter_by(username='bravo').one()
+            a.db.session.add(a.Registration(user_id=other.id, registered_at=midnight-timedelta(seconds=1)))
+            a.db.session.commit()
+        with patch.object(a, 'ADMIN_USERNAMES', {'alpha'}), patch.object(a, 'utcnow', return_value=datetime(2026, 12, 27, 9)):
+            today = self.one.get('/admin?period=today')
+            self.assertIn(b'27 Dec 2026', today.data)
+            self.assertIn(b'00:00 WAT', today.data)
+            self.assertIn(b'1 matching', today.data)
+            self.assertIn(b'23:59 WAT', self.one.get('/admin?period=yesterday').data)
+            self.assertIn(b'2 matching', self.one.get('/admin?period=unknown').data)
+
     def setUp(self):
         self.ctx=a.app.app_context()
         self.ctx.push()
