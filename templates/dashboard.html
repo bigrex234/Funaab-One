@@ -759,6 +759,12 @@ body.fo-dashboard #feedStories.revealed {display:block!important}
 #showStories {display:none;margin-bottom:14px}
 html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hidden]) {display:inline-flex!important}
 </style>
+<style>
+html body.fo-dashboard .share-row{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;padding:6px 0}
+html body.fo-dashboard .share-row :is(a,button){font:700 12px Manrope,system-ui;color:var(--campus-muted);border:none;background:none;padding:9px 2px;cursor:pointer}
+html body.fo-dashboard .share-row a.wa-link{color:var(--campus-accent);text-decoration:none}
+html body.fo-dashboard .post:target{scroll-margin-top:98px;outline:2px solid var(--campus-accent)}
+</style>
 </head>
 
 <body class="fo-redesign fo-dashboard">
@@ -1055,6 +1061,7 @@ html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hid
                                         <a href="{{ url_for('profile', username=post.author.username) }}">@{{ post.author.username }}</a>
                                         · {{ post.author.level }}L
                                         · {{ post.created_at | timeago }}
+                                        {% if reasons.get(post.id) %} · {{ reasons[post.id] }}{% endif %}
                                     </span>
 
                                     <div class="post-actions">
@@ -1188,6 +1195,10 @@ html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hid
                                     </form>
                                 </div>
 
+<div class="share-row">
+  <a target="_blank" rel="noopener noreferrer" class="wa-link" href="https://wa.me/?text={{ url_for('share_post',post_id=post.id,_external=True,_scheme='https')|urlencode }}">↗ Share on WhatsApp</a>
+  <button type="button" data-copy-post="{{ post.id }}">Copy link</button>
+</div>
                                 <!-- Comments -->
                                 <div class="comments" id="comments-{{ post.id }}">
                                     <p class="comments-title">
@@ -1610,6 +1621,18 @@ html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hid
     // Post character counter and media attachment
     const postForm = document.getElementById("postForm");
     const postBody = document.getElementById("postBody");
+    document.addEventListener('click', async e => {
+        const button = e.target.closest('[data-copy-post]');
+        if (!button) return;
+        const link = new URL('/s/post/' + button.dataset.copyPost, location.origin).href;
+        try {
+            await navigator.clipboard.writeText(link);
+            button.textContent = 'Copied ✓';
+            setTimeout(() => button.textContent = 'Copy link', 1800);
+        } catch {
+            window.prompt('Copy this campus post link', link);
+        }
+    });
     function revealComposer() {
         document.getElementById('feedComposer').classList.add('revealed');
     }
@@ -1876,6 +1899,20 @@ html:is([data-fo-mode="study"],[data-fo-hide-stories="1"]) #showStories:not([hid
             const content = document.createElement('div');
             content.className = 'post-body';
             content.append(...article.childNodes);
+            const share = document.createElement('div');
+            share.className = 'share-row';
+            const wa = document.createElement('a');
+            wa.className = 'wa-link';
+            wa.target = '_blank';
+            wa.rel = 'noopener noreferrer';
+            wa.href = 'https://wa.me/?text=' + encodeURIComponent(location.origin + '/s/post/' + post.id);
+            wa.textContent = '↗ Share on WhatsApp';
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.dataset.copyPost = post.id;
+            copy.textContent = 'Copy link';
+            share.append(wa,copy);
+            content.append(share);
             article.append(content);
             feed.prepend(article);
         }

@@ -1722,6 +1722,9 @@ def login():
     login_user(user)
     flash(f"Welcome back, {user.full_name}!", "success")
 
+    shared = request.args.get("shared", type=int)
+    if shared and 0 < shared <= 2147483647:
+        return redirect(url_for("share_post", post_id=shared))
     next_page = request.args.get("next")
 
     if is_safe_redirect(next_page):
@@ -2311,12 +2314,23 @@ def api_presence_online():
     } for row in rows[:8]])
 
 
+@app.get("/s/post/<int:post_id>")
+def share_post(post_id):
+    # Identical public response whether or not the post exists. Only the
+    # authenticated dashboard may resolve IDs or read post data.
+    if not 0 < post_id <= 2147483647:
+        abort(404)
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard", shared=post_id, _anchor=f"post-{post_id}"))
+    return render_template("share_post.html", post_id=post_id), 200, {"Cache-Control": "private, no-store"}
+
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
     hidden_user_ids = blocked_user_ids_for(current_user.id)
     board = request.args.get("board") in ("lost", "found", "all")
-    post_query = select(Post)
+    post_query = select(Post).join(User, User.id == Post.user_id).where(User.is_suspended.is_(False))
     if board:
         tags = {"lost": "#lost ", "found": "#found "}
         prefixes = [tags[request.args["board"]]] if request.args["board"] in tags else tags.values()
@@ -2336,7 +2350,7 @@ def dashboard():
             .selectinload(PollOption.votes),
     )
     posts = db.session.scalars(
-        post_query.order_by(Post.created_at.desc()).limit(50)
+        post_query.order_by(Post.created_at.desc(), Post.id.desc()).limit(50)
     ).all()
 
     # Lightweight per-user feed ranking. This uses existing relationships only;
@@ -2347,67 +2361,48 @@ def dashboard():
     if feed_mode not in {"for-you", "latest"}:
         feed_mode = "for-you"
 
+    reasons = {}
     if feed_mode == "for-you" and posts:
-        followed_author_ids = set(db.session.scalars(
-            select(Follow.followed_id).where(Follow.follower_id == current_user.id)
+        from feed_order import personalize
+        from sqlalchemy import union_all, func, literal
+        authors = {p.user_id for p in posts}
+        followed = set(db.session.scalars(select(Follow.followed_id).where(
+            Follow.follower_id == current_user.id, Follow.followed_id.in_(authors))))
+        now = utcnow()
+        # One grouped query. A repeated comment on the same post counts once.
+        events = union_all(*(
+            select(model.post_id.label("pid"), literal(weight).label("weight"))
+            .where(model.user_id == current_user.id,
+                   model.created_at >= now - timedelta(days=30)).distinct()
+            for model, weight in ((PostLike, 1), (Comment, 2), (Bookmark, 2), (Repost, 2))
+        )).subquery()
+        affinity = dict(db.session.execute(
+            select(Post.user_id, func.sum(events.c.weight)).join(events, events.c.pid == Post.id)
+            .where(Post.user_id.in_(authors)).group_by(Post.user_id)
         ).all())
-
-        # Authors whose posts this student has already chosen to engage with.
-        engaged_author_ids = set()
-        engagement_queries = (
-            select(Post.user_id).join(PostLike, PostLike.post_id == Post.id)
-                .where(PostLike.user_id == current_user.id),
-            select(Post.user_id).join(Comment, Comment.post_id == Post.id)
-                .where(Comment.user_id == current_user.id),
-            select(Post.user_id).join(Repost, Repost.post_id == Post.id)
-                .where(Repost.user_id == current_user.id),
-            select(Post.user_id).join(Bookmark, Bookmark.post_id == Post.id)
-                .where(Bookmark.user_id == current_user.id),
-        )
-        for engagement_query in engagement_queries:
-            engaged_author_ids.update(db.session.scalars(engagement_query).all())
-
-        ranking_now = utcnow()
-        freshness_window_seconds = 7 * 24 * 60 * 60
-
-        def personalized_post_score(post):
-            author = post.author
-            score = 0.0
-
-            if post.user_id in followed_author_ids:
-                score += 30.0
-            if (author.department or "").strip().casefold() == (current_user.department or "").strip().casefold():
-                score += 22.0
-            if (author.level or "").strip() == (current_user.level or "").strip():
-                score += 10.0
-            if post.user_id in engaged_author_ids:
-                score += 12.0
-
-            # Existing eagerly-loaded relationships provide engagement counts.
-            engagement = (
-                len(post.likes) * 0.5
-                + len(post.comments) * 1.2
-                + len(post.reposts) * 1.5
-                + len(post.bookmarks) * 0.8
-            )
-            score += min(10.0, engagement)
-
-            age_seconds = max(0.0, (ranking_now - post.created_at).total_seconds())
-            freshness = max(0.0, 1.0 - age_seconds / freshness_window_seconds)
-            score += freshness * 16.0
-            return score
-
-        posts.sort(
-            key=lambda post: (personalized_post_score(post), post.created_at, post.id),
-            reverse=True,
-        )
+        reasons = personalize(posts, current_user, followed, affinity, now)
     else:
         posts.sort(key=lambda post: (post.created_at, post.id), reverse=True)
+
+    shared_id = request.args.get("shared", type=int)
+    if shared_id is not None and not board:
+        if not 0 < shared_id <= 2147483647:
+            abort(404)
+        shared = next((p for p in posts if p.id == shared_id), None)
+        if shared:
+            posts.remove(shared)
+        else:
+            shared = db.session.scalar(post_query.where(Post.id == shared_id))
+        if not shared:
+            abort(404)
+        posts.insert(0, shared)
+        reasons[shared_id] = "Shared post"
+    candidate_ids = [p.id for p in posts]
 
     liked_post_ids = set(
         db.session.scalars(
             select(PostLike.post_id).where(
-                PostLike.user_id == current_user.id
+                PostLike.user_id == current_user.id, PostLike.post_id.in_(candidate_ids)
             )
         ).all()
     )
@@ -2415,13 +2410,13 @@ def dashboard():
     reposted_post_ids = set(
         db.session.scalars(
             select(Repost.post_id).where(
-                Repost.user_id == current_user.id
+                Repost.user_id == current_user.id, Repost.post_id.in_(candidate_ids)
             )
         ).all()
     )
     bookmarked_post_ids = set(
         db.session.scalars(
-            select(Bookmark.post_id).where(Bookmark.user_id == current_user.id)
+            select(Bookmark.post_id).where(Bookmark.user_id == current_user.id, Bookmark.post_id.in_(candidate_ids))
         ).all()
     )
 
@@ -2487,7 +2482,7 @@ def dashboard():
         board=board, trends=campus_trends(posts),
         student=current_user,
         posts=posts,
-        feed_mode=feed_mode,
+        feed_mode=feed_mode, reasons=reasons,
         latest_post_id=max((post.id for post in posts), default=0),
         story_groups=story_groups,
         story_json=story_json,
@@ -2512,7 +2507,7 @@ def feed_updates():
         return jsonify({"ok": False, "error": "Invalid cursor."}), 400
 
     hidden_user_ids = blocked_user_ids_for(current_user.id)
-    query = select(Post.id).where(Post.id > after_id)
+    query = select(Post.id).join(User, User.id == Post.user_id).where(Post.id > after_id, User.is_suspended.is_(False))
     if hidden_user_ids:
         query = query.where(Post.user_id.not_in(hidden_user_ids))
     # Count is bounded by the query and only IDs/counts are returned. Post bodies

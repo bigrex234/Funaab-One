@@ -15,6 +15,54 @@ import campus as hub
 
 
 class CampusTests(unittest.TestCase):
+    def test_feed_order_and_diversity(self):
+        with a.app.app_context():
+            viewer = a.User.query.filter_by(username='alpha').one()
+            viewer.interests = 'music, coding'
+            now = a.utcnow()
+            for author, text, hours in [(2,'Old coding',144),(2,'Coding one',2),
+                                        (2,'Coding two',1),(3,'Fresh topic',0)]:
+                a.db.session.add(a.Post(user_id=author,body=text,created_at=now-timedelta(hours=hours)))
+            a.db.session.commit()
+        feed = self.one.get('/dashboard').data
+        self.assertIn(b'Your interests',feed)
+        self.assertLess(feed.index(b'Coding two'),feed.index(b'Fresh topic'))
+        self.assertLess(feed.index(b'Fresh topic'),feed.index(b'Coding one'))
+        self.assertLess(feed.index(b'Coding one'),feed.index(b'Old coding'))
+        latest = self.one.get('/dashboard?feed=latest').data
+        self.assertLess(latest.index(b'Fresh topic'),latest.index(b'Coding two'))
+
+    def test_shared_post_privacy_and_login(self):
+        with a.app.app_context():
+            a.db.session.add(a.Post(user_id=2,body='Students only example',created_at=a.utcnow()-timedelta(days=10)))
+            a.db.session.flush()
+            a.db.session.add_all(a.Post(user_id=3,body='New post') for _ in range(51))
+            a.db.session.commit()
+        guest = a.app.test_client()
+        preview = guest.get('/s/post/1')
+        self.assertIn(b'og:image',preview.data)
+        self.assertIn(b'campus-preview.jpg',preview.data)
+        self.assertNotIn(b'Students only example',preview.data)
+        self.assertNotIn(b'bravo',preview.data)
+        self.assertIn(b'/login?shared=1',guest.get('/login?shared=1').data)
+        login = guest.post('/login?shared=1',data=dict(identifier='alpha',password='demo'))
+        self.assertTrue(login.location.endswith('/s/post/1'))
+        target = guest.get(login.location)
+        self.assertTrue(target.location.endswith('/dashboard?shared=1#post-1'))
+        page = guest.get(target.location).data
+        self.assertIn(b'Students only example',page)
+        self.assertIn(b'https://wa.me/?text=',page)
+        self.assertEqual(guest.get('/dashboard?shared=9999').status_code,404)
+        with a.app.app_context():
+            a.db.session.get(a.User,2).is_suspended=True
+            a.db.session.commit()
+        self.assertEqual(guest.get('/dashboard?shared=1').status_code,404)
+        with a.app.app_context():
+            a.db.session.get(a.User,2).is_suspended=False
+            a.db.session.add(a.UserBlock(blocker_id=2,blocked_id=1))
+            a.db.session.commit()
+        self.assertEqual(guest.get('/dashboard?shared=1').status_code,404)
+
     def test_admin_registrations(self):
         from datetime import datetime
         self.assertEqual(self.two.get('/admin').status_code, 403)
