@@ -1722,6 +1722,9 @@ def login():
     login_user(user)
     flash(f"Welcome back, {user.full_name}!", "success")
 
+    reel = request.args.get("reel", type=int)
+    if reel and 0 < reel <= 2147483647:
+        return redirect(url_for("share_reel", clip_id=reel))
     shared = request.args.get("shared", type=int)
     if shared and 0 < shared <= 2147483647:
         return redirect(url_for("share_post", post_id=shared))
@@ -2312,6 +2315,26 @@ def api_presence_online():
         "department": row.user.department,
         "level": row.user.level,
     } for row in rows[:8]])
+
+
+@app.get("/s/reel/<int:clip_id>")
+def share_reel(clip_id):
+    if not 0 < clip_id <= 2147483647:
+        abort(404)
+    if current_user.is_authenticated:
+        return redirect(url_for("campus", page="reels", clip=clip_id, _anchor=f"reel-{clip_id}"))
+    # Never reveal whether a clip exists to unauthenticated visitors.
+    return render_template("share_reel.html", clip_id=clip_id), 200, {"Cache-Control": "private, no-store"}
+
+
+@app.before_request
+def legacy_reel_preview():
+    # Existing links use /campus/reels?clip=N. Fragments never reach Flask.
+    if (request.method in ("GET", "HEAD") and request.endpoint == "campus"
+            and request.view_args.get("page") == "reels" and not current_user.is_authenticated):
+        clip = request.args.get("clip", type=int)
+        if clip is not None:
+            return share_reel(clip)
 
 
 @app.get("/s/post/<int:post_id>")

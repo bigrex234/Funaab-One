@@ -205,7 +205,7 @@
       const share=card.querySelector('.share'), heart=card.querySelector('.heart');
       const note=card.querySelector('output');
       share.onclick=async()=>{
-        const url=location.origin+location.pathname+'?clip='+card.id.slice(5)+'#'+card.id;
+        const url=location.origin+'/s/reel/'+card.dataset.pid;
         try{await navigator.clipboard.writeText(url);share.textContent='Copied ✓';setTimeout(()=>share.textContent='Copy link',1800);}
         catch{window.prompt('Copy reel link',url);}
       };

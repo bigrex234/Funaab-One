@@ -15,6 +15,28 @@ import campus as hub
 
 
 class CampusTests(unittest.TestCase):
+    def test_reel_preview_and_login(self):
+        with a.app.app_context():
+            a.db.session.add(a.Post(user_id=2,body='Secret clip caption',media_type='video',media_url='/private.mp4'))
+            a.db.session.commit()
+        guest = a.app.test_client()
+        for path in ('/s/reel/1','/campus/reels?clip=1'):
+            r = guest.get(path)
+            self.assertEqual(r.status_code,200)
+            self.assertIn(b'reel-preview.jpg',r.data)
+            self.assertIn(b'/login?reel=1',r.data)
+            self.assertNotIn(b'Secret clip',r.data)
+            self.assertNotIn(b'private.mp4',r.data)
+        self.assertIn(b'/login?reel=1',guest.get('/login?reel=1').data)
+        login = guest.post('/login?reel=1',data=dict(identifier='alpha',password='demo'))
+        target = guest.get(login.location)
+        self.assertTrue(target.location.endswith('/campus/reels?clip=1#reel-1'))
+        self.assertIn(b'Secret clip caption',guest.get(target.location).data)
+        with a.app.app_context():
+            a.db.session.add(a.UserBlock(blocker_id=2,blocked_id=1))
+            a.db.session.commit()
+        self.assertNotIn(b'Secret clip caption',guest.get(target.location).data)
+
     def test_feed_order_and_diversity(self):
         with a.app.app_context():
             viewer = a.User.query.filter_by(username='alpha').one()

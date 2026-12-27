@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shared campus reel · FUNAAB ONE</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FUNAAB ONE">
+<meta property="og:title" content="Watch this reel on FUNAAB ONE">
+<meta property="og:description" content="Sign in to watch the reel and join the conversation with fellow FUNAAB students.">
+<meta property="og:url" content="{{ url_for('share_reel',clip_id=clip_id,_external=True,_scheme='https') }}">
+<meta property="og:image" content="{{ url_for('static',filename='reel-preview.jpg',_external=True,_scheme='https') }}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="525">
+<meta property="og:image:alt" content="FUNAAB ONE Campus Reels">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#333557,transparent 70%),#080c17;color:#f5f7ff;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui}
+main{width:min(92%,510px);background:#171c2ce3;border:1px solid #fff2;border-radius:28px;overflow:hidden;padding-bottom:26px;text-align:center}
+img{width:100%;display:block}h1{font-size:24px;letter-spacing:-.04em}p{color:#b9c0d9;margin:0 25px 24px}a{display:inline-block;background:#aeffde;color:#081b1c;font-weight:700;padding:13px 25px;border-radius:32px;text-decoration:none}
+</style>
+</head>
+<body><main>
+<img src="/static/reel-preview.jpg" alt="FUNAAB ONE Campus Reels">
+<h1>Someone shared a campus reel</h1>
+<p>Sign in to see the reel and join the conversation.</p>
+<a href="{{ url_for('login',reel=clip_id) }}">Sign in to view reel →</a>
+</main></body></html>

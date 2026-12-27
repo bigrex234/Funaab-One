@@ -70,7 +70,7 @@
                 {% if messages %}<div class="messages">{% for category, message in messages %}<div class="message {% if category == 'success' %}success{% endif %}">{{ message }}</div>{% endfor %}</div>{% endif %}
             {% endwith %}
             {% if error %}<div class="messages"><div class="message">{{ error }}</div></div>{% endif %}
-            <form method="POST" action="{{ url_for('login', shared=request.args.get('shared')) }}">
+            <form method="POST" action="{{ url_for('login', shared=request.args.get('shared'), reel=request.args.get('reel')) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="field"><label for="identifier">Username or email</label><input type="text" id="identifier" name="identifier" placeholder="Enter your username or email" value="{{ identifier | default('') }}" autocomplete="username" required></div>
                 <div class="field"><label for="password">Password</label><div class="password-wrap"><input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required><button class="show-password" type="button" id="showPassword">Show</button></div></div>

@@ -5,7 +5,7 @@
 <title>{{ pages.get(page,'Portfolio') }} · FUNAAB ONE</title>
 <link rel="stylesheet" href="/static/studio.css"><link rel="manifest" href="/static/campus.webmanifest">
 {% if page!='showcase' %}<meta name="csrf-token" content="{{ csrf_token() }}"><script src="/static/studio.js" defer></script>{% endif %}
-{% if page=='reels' %}<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js"></script>{% endif %}<link rel="stylesheet" href="/static/ice.css"><script defer src="/static/ice.js"></script></head><body class="studio{% if page=='reels' %} cinema{% endif %}">
+{% if page=='reels' %}<link rel="stylesheet" href="/static/watch.css"><script defer src="/static/watch.js?v=share2"></script>{% endif %}<link rel="stylesheet" href="/static/ice.css"><script defer src="/static/ice.js"></script></head><body class="studio{% if page=='reels' %} cinema{% endif %}">
 {% macro fields(op,id=0) %}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="op" value="{{ op }}"><input type="hidden" name="id" value="{{ id }}">
 {% endmacro %}
@@ -98,6 +98,7 @@ What is the ceiling of 3.1? | 4 | 3 | 5</textarea><label>Minutes<input type="num
 <article class="watch-card" id="reel-{{ p.id }}" data-pid="{{ p.id }}" data-comment="{{ url_for('add_comment',post_id=p.id) }}" data-folder="{{ saves.get(p.id) or '' }}" aria-label="Video {{ loop.index }} of {{ loop.length }}">
 <video preload="none" playsinline muted controls loop src="{{ p.media_url }}" aria-label="Video by {{ p.author.username }}"></video>
 <div class="film-tools">
+<a class="reel-wa" style="background:#082d25e6;color:#b1ffdc;border:1px solid #ffffff47;padding:9px 11px;font:700 12px system-ui;border-radius:22px;text-decoration:none;align-self:center" target="_blank" rel="noopener noreferrer" aria-label="Share reel on WhatsApp" href="https://wa.me/?text={{ url_for('share_reel',clip_id=p.id,_external=True,_scheme='https')|urlencode }}">WhatsApp ↗</a>
 <button data-panel="comments" aria-label="Comments">Comments</button>
 <button data-panel="save">{{ 'Saved' if saves.get(p.id) else 'Save' }}</button>
 <button data-panel="options" aria-label="Quality, captions and statistics">•••</button>
